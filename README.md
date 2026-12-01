@@ -37,6 +37,7 @@ Run the scripts in order from the project root:
 | `R/08_polynomial_regression.R` | Compares polynomial degrees 1–3 using country-grouped CV, selects the degree with the lowest mean CV RMSE, and evaluates the selected model on the test set. | `output/tables/polynomial_cv_folds.csv`, `output/tables/polynomial_cv_summary.csv`, `output/models/polynomial_model.rds` |
 | `R/09_regularized_regression.R` | Fits Ridge, Lasso, and Elastic Net using standardized features. Tunes lambda and Elastic Net alpha with country-grouped CV and records Lasso coefficients. | `output/tables/regularized_cv_summary.csv`, `output/tables/lasso_coefficients.csv`, `output/models/*_model.rds` |
 | `R/10_neural_network.R` | Single-hidden-layer neural network (`nnet`, ships with R) on the four standardized predictors. Tunes hidden units and weight decay with country-grouped CV, averaging 5 random starts per configuration. Takes several minutes. | `output/tables/nn_cv_folds.csv`, `output/tables/nn_cv_summary.csv`, `output/models/neural_network_model.rds` |
+| `R/11_extended_baselines.R` | Refits OLS and Lasso with the engineered features (#39): region and income dummies, `year`, the GDP × education interaction, and optionally the 1-year lags. Uses the same country-grouped folds, compares with the 4-predictor baselines, and adds one feature group at a time to show which group drives the change. | `output/tables/extended_baselines_comparison.csv`, `extended_feature_ablation.csv`, `lasso_extended_coefficients.csv`, `extended_cv_folds.csv` |
 
 What the EDA figures show is written up in [EDA-Findings.md](EDA-Findings.md). Each `R/03_eda_*.R` script has a hand-test checklist in `tests/manual/`. The figures and tables they produce are committed in `output/figures/` and `output/tables/`; re-run the scripts to regenerate them after the data changes.
 
@@ -128,6 +129,7 @@ Rscript.exe R/07_linear_regression.R
 Rscript.exe R/08_polynomial_regression.R
 Rscript.exe R/09_regularized_regression.R
 Rscript.exe R/10_neural_network.R
+Rscript.exe R/11_extended_baselines.R
 ```
 
 The shared evaluation helper (`R/06_evaluate.R`) is loaded automatically by each model script.
@@ -151,6 +153,30 @@ The neural network (#23) works best when it's tiny. In cross-validation, 2 hidde
 
 Regularization did not substantially improve test accuracy compared with OLS. However, Lasso eliminated secondary school enrollment by assigning it a coefficient of zero.
 
+#### Extended feature set (#39)
+
+The rows above use only the four baseline predictors. `R/11_extended_baselines.R` adds the features built in `R/04_features.R`:
+
+| Model | Features | Grouped CV RMSE | Test RMSE | MAE | R² | Test RMSE vs. 4-predictor |
+|---|---:|---:|---:|---:|---:|---:|
+| OLS, 4 predictors | 4 | 3.039 | 2.713 | 2.158 | 0.852 | — |
+| OLS extended | 15 | 2.970 | 2.218 | 1.738 | 0.901 | −18.3% |
+| OLS extended + lags | 19 | 2.994 | 2.211 | 1.730 | 0.902 | −18.5% |
+| Lasso, 4 predictors | 3 | 3.028 | 2.727 | 2.161 | 0.850 | — |
+| Lasso extended | 8 | 2.855 | 2.337 | 1.883 | 0.890 | −14.3% |
+| Lasso extended + lags | 10 | 2.858 | 2.328 | 1.879 | 0.891 | −14.6% |
+
+"Extended" = the 4 predictors + region and income dummies + `year` + `log_gdp_x_sec_enroll`. The lag model has one fewer test row (580), since a country's first year has no lag.
+
+OLS extended has the lowest test RMSE of all models so far, and it is the first to meet the proposal's R² ≥ 0.90 target. Adding one feature group at a time (`extended_feature_ablation.csv`) shows where the gain comes from:
+
+- **GDP × education interaction**: the largest single improvement, on both grouped CV (3.04 → 2.91) and test (2.71 → 2.48). Lasso keeps the interaction and drops `sec_enroll` itself.
+- **`year`**: helps the test set but not grouped CV. CV holds out countries from the same years, so a time trend has nothing to add there. On the test set it corrects drift: the 4-predictor model under-predicts 2015–2019 by 0.77 years on average, and the extended model by 0.20.
+- **Region and income group**: small gains on their own. Lasso keeps Sub-Saharan Africa (about −3.2 years relative to East Asia & Pacific, at the same GDP, enrollment and child mortality), Middle East & North Africa, and lower-middle income, and drops the other dummies. Income group is the current WDI classification, fixed per country, and North America is Canada only.
+- **1-year lags**: no meaningful gain (2.218 → 2.211), and Lasso drops two of the four. Lagged values are nearly identical to the current ones.
+
+Recommended feature set for the tree and boosting models (#19–#22): the extended set without lags. Tree models cannot extrapolate `year` past 2014, so for them `year` won't capture the trend that helps OLS on the test set.
+
 These results describe predictive associations and should not be interpreted as causal relationships.
 
 ### Output Files
@@ -168,6 +194,10 @@ Regression results are saved in `output/tables/`:
 | `lasso_coefficients.csv` | Lasso coefficients for feature-importance discussion |
 | `nn_cv_folds.csv` | Neural network cross-validation metrics by configuration and fold |
 | `nn_cv_summary.csv` | Neural network CV summary by hidden units and weight decay (best first) |
+| `extended_baselines_comparison.csv` | OLS and Lasso with the 4-predictor, extended and extended + lags feature sets: grouped CV and test metrics |
+| `extended_feature_ablation.csv` | OLS grouped CV and test RMSE when adding one feature group at a time, plus mean test residual |
+| `lasso_extended_coefficients.csv` | Lasso coefficients for each feature set, and which terms were kept |
+| `extended_cv_folds.csv` | Per-fold CV metrics for the extended OLS and Lasso models |
 | `wdi_summary.csv` | Summary of wdi data |
 
 Trained models are saved locally in `output/models/` as `.rds` files. This directory is excluded from Git tracking because the models can be regenerated by running the scripts.

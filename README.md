@@ -39,6 +39,8 @@ Run the scripts in order from the project root:
 | `R/10_neural_network.R` | Single-hidden-layer neural network (`nnet`, ships with R) on the four standardized predictors. Tunes hidden units and weight decay with country-grouped CV, averaging 5 random starts per configuration. Takes several minutes. | `output/tables/nn_cv_folds.csv`, `output/tables/nn_cv_summary.csv`, `output/models/neural_network_model.rds` |
 | `R/11_extended_baselines.R` | Refits OLS and Lasso with the engineered features (#39): region and income dummies, `year`, the GDP × education interaction, and optionally the 1-year lags. Uses the same country-grouped folds, compares with the 4-predictor baselines, and adds one feature group at a time to show which group drives the change. | `output/tables/extended_baselines_comparison.csv`, `extended_feature_ablation.csv`, `lasso_extended_coefficients.csv`, `extended_cv_folds.csv` |
 | `R/12_residuals.R` | Reloads the fitted models from `output/models/` (run R/07–R/11 first), predicts the test set, checks each RMSE against `model_results.csv`, and breaks errors down by income group, region and country. | `output/tables/residuals_test.csv`, `output/tables/residuals_by_group.csv`, `output/tables/residuals_worst_countries.csv`, `output/figures/residuals_rmse_by_group.png`, `output/figures/residuals_vs_predictors.png` |
+| `R/13_feature_importance.R` | Permutation importance for the four best models: shuffles each indicator (GDP, enrollment, under-5 mortality, population, year, region, income group) across the test set 30 times and records the rise in test RMSE. Uses `R/model_predictions.R`, a shared loader for the saved models. | `output/tables/feature_importance_permutation.csv`, `output/figures/feature_importance_permutation.png` |
+| `R/14_case_studies.R` | Case studies: the US (from `md$usa`) and the countries with the largest errors, with actual vs. predicted life expectancy for 2000–2019, plus a cross-check against the flagged outliers. | `output/tables/case_study_*.csv`, `output/figures/case_studies.png` |
 
 What the EDA figures show is written up in [EDA-Findings.md](EDA-Findings.md). Each `R/03_eda_*.R` script has a hand-test checklist in `tests/manual/`. The figures and tables they produce are committed in `output/figures/` and `output/tables/`; re-run the scripts to regenerate them after the data changes.
 
@@ -132,6 +134,8 @@ Rscript.exe R/09_regularized_regression.R
 Rscript.exe R/10_neural_network.R
 Rscript.exe R/11_extended_baselines.R
 Rscript.exe R/12_residuals.R
+Rscript.exe R/13_feature_importance.R
+Rscript.exe R/14_case_studies.R
 ```
 
 The shared evaluation helper (`R/06_evaluate.R`) is loaded automatically by each model script.
@@ -209,6 +213,60 @@ What it shows:
 - **But OLS extended is still a straight line**, so in Sub-Saharan Africa (2.93) it does worse than the polynomial (2.68). Curvature and the extra features fix different misses, so a curved model with the extended features is the obvious next step.
 - **Largest country errors** (`residuals_worst_countries.csv` has the top 10 per model): Lesotho and Eswatini are predicted too high by every model, by about 6 years for the polynomial, neural net and OLS extended and 8.7–10.5 years for the straight-line 4-predictor models (HIV/AIDS lowers life expectancy below what child mortality suggests). Russia is predicted 4.1–5.7 years too high (a high-income country with low life expectancy). OLS extended's worst miss is Cabo Verde, predicted 6.5 years too low: the Sub-Saharan Africa dummy (about −3 years) drags down a country whose life expectancy is far above the regional average. These are candidates for the case studies (#28).
 
+### Which indicators matter most (#26)
+
+`R/13_feature_importance.R` measures **permutation importance**: shuffle one indicator across the 2015–2019 test rows, which breaks its link to life expectancy, predict again, and record how much the test RMSE rises. Each indicator is shuffled 30 times. Indicators are shuffled as whole concepts: the GDP × education interaction is rebuilt from the shuffled values, and all of a region's or income group's dummy columns move together.
+
+![Permutation importance](output/figures/feature_importance_permutation.png)
+
+| Indicator | OLS extended | Polynomial | Lasso extended | Neural net |
+|---|---:|---:|---:|---:|
+| Under-5 mortality | 3.86 | 7.39 | 3.71 | 6.28 |
+| GDP per capita | 2.38 | 0.98 | 2.08 | 1.59 |
+| Region | 1.15 | not used | 0.65 | not used |
+| Secondary enrollment | 0.65 | 0.31 | 0.49 | 0.07 |
+| Income group | 0.07 | not used | 0.03 | not used |
+| Population | 0.04 | 0.15 | 0.06 | 0.19 |
+| Year | 0.01 | not used | 0.01 | not used |
+
+Rise in test RMSE (years) when the indicator is shuffled; mean of 30 shuffles (SDs in `feature_importance_permutation.csv`).
+
+- **Under-5 mortality is the most important indicator in every model**, then **GDP per capita**. This matches the EDA correlations (−0.91 and 0.83).
+- **Region is third** in the models that use it, ahead of secondary enrollment. It carries the group-level differences found in #40, mainly the Sub-Saharan Africa and Middle East/North Africa effects.
+- **Secondary enrollment matters little once GDP and child mortality are known** (0.07–0.65). It overlaps heavily with both (r = 0.76–0.84), and Lasso drops it in favor of the GDP × education interaction. This is a statement about prediction, not evidence that education doesn't matter for health.
+- **Income group and population add almost nothing.** Income group is largely redundant with GDP per capita.
+- **Year looks unimportant here, but that's partly how the method works.** Shuffling only swaps values within 2015–2019, while year's contribution is shifting the whole test period above the training years. The ablation in `extended_feature_ablation.csv` shows that: adding year cuts the average under-prediction from +0.77 to +0.36 years.
+- The curved models lean much harder on under-5 mortality (6–7 years) than the linear ones (about 4), because they use its curved relationship with life expectancy instead of splitting the credit with GDP.
+
+Caveat: GDP, enrollment and child mortality are strongly correlated, so shuffling one creates combinations that never occur, and a model can partly lean on the others. Read this as how much each model relies on each indicator, not as causal effects. SHAP values for the best tree model wait for the tree models (#19–#22).
+
+### Country case studies (#28)
+
+`R/14_case_studies.R` follows the polynomial (best 4-predictor model) and OLS extended (best overall) through the countries #40 found hardest to predict, plus the United States, which isn't in the main dataset but has 8 fully reported years (2005, 2013–2019).
+
+![Case studies](output/figures/case_studies.png)
+
+| Country | Life expectancy (latest) | Mean residual 2015–19: polynomial | OLS extended | Mean residual 2000–14 (OLS extended) |
+|---|---:|---:|---:|---:|
+| United States | 78.8 (2019) | −3.3 | −3.9 | not in training data |
+| Lesotho | 53.9 (2017) | −6.2 | −6.0 | −8.4 |
+| Eswatini | 56.2 (2016) | −6.0 | −6.0 | −8.4 |
+| Russia | 73.1 (2019) | −5.7 | −5.0 | −7.5 |
+| Cabo Verde | 75.4 (2019) | +2.7 | +6.5 | +5.5 |
+| Costa Rica | 80.3 (2019) | +4.3 | +4.0 | +4.3 |
+
+Residual = actual − predicted (negative = the model predicted too high).
+
+- **United States: predicted 3–4 years too high.** With its GDP, enrollment and child mortality, the models expect about 82 years; the US reached 78.8. The gap widens in the test years because US life expectancy fell from 2014 to 2017, a decline widely attributed to rising drug-overdose deaths, while every predictor kept improving. The models can't see causes of adult death that don't show up in income, schooling or child mortality. Their North America effect is also learned from Canada alone.
+- **Lesotho and Eswatini: predicted 6–8 years too high in every year.** They have some of the highest HIV prevalence in the world. Life expectancy fell to about 43–44 years in the mid-2000s and recovered as treatment spread, but under-5 mortality didn't track that adult mortality, so the models miss the dip and the level. This is the clearest limit of using child mortality as the health indicator.
+- **Russia: predicted 5–8 years too high.** A high-income country with high child survival, but adult mortality, especially among men, is far higher than in its income peers.
+- **Cabo Verde: predicted too low, and worse with the extended features** (+2.7 → +6.5). It's in Sub-Saharan Africa, and the region dummy subtracts about 3 years for that region, but Cabo Verde's life expectancy (75) is far above the regional average. A region effect is an average, and it penalizes countries that don't fit it.
+- **Costa Rica: predicted about 4 years too low.** Its life expectancy (80.3) matches high-income countries on about $13K GDP per capita, so it outperforms what its indicators predict.
+
+All six misses are persistent: the in-sample residuals for 2000–2014 have the same sign and similar size, so they're stable country characteristics the indicators don't capture, not one-off shocks.
+
+**Outlier cross-check** (`case_study_outlier_check.csv`): only 3 of the 21 flagged life-expectancy values are in the main dataset, all in the training years (Myanmar 2008–09 after Cyclone Nargis, and Syria 2012). None of the case-study countries has a flagged value, and none of the flagged rows is among the large misses (Syria 2012 is the largest, at the 73rd–92nd percentile of absolute residuals). The other 18 flagged values, including Haiti 2010, are from countries outside the main dataset. So the big misses come from persistent country characteristics, not from shocks or bad data.
+
 ### Output Files
 
 Regression results are saved in `output/tables/`:
@@ -226,6 +284,10 @@ Regression results are saved in `output/tables/`:
 | `residuals_test.csv` | Test-set prediction and residual for every model and country-year |
 | `residuals_by_group.csv` | RMSE, MAE and mean residual by model for all countries, each income group and each region |
 | `residuals_worst_countries.csv` | The 10 countries with the largest RMSE for each model |
+| `feature_importance_permutation.csv` | Permutation importance (mean and SD rise in test RMSE) per model and indicator |
+| `case_study_predictions.csv` | Actual and predicted life expectancy for the case-study countries, 2000–2019 |
+| `case_study_summary.csv` | Mean residual per case-study country and model, fit years vs. test years |
+| `case_study_outlier_check.csv` | Flagged life-expectancy outliers in the main dataset and the models' residuals for them |
 | `nn_cv_summary.csv` | Neural network CV summary by hidden units and weight decay (best first) |
 | `extended_baselines_comparison.csv` | OLS and Lasso with the 4-predictor, extended and extended + lags feature sets: grouped CV and test metrics |
 | `extended_feature_ablation.csv` | OLS grouped CV and test RMSE when adding one feature group at a time, plus mean test residual |

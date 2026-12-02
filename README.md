@@ -38,6 +38,7 @@ Run the scripts in order from the project root:
 | `R/09_regularized_regression.R` | Fits Ridge, Lasso, and Elastic Net using standardized features. Tunes lambda and Elastic Net alpha with country-grouped CV and records Lasso coefficients. | `output/tables/regularized_cv_summary.csv`, `output/tables/lasso_coefficients.csv`, `output/models/*_model.rds` |
 | `R/10_neural_network.R` | Single-hidden-layer neural network (`nnet`, ships with R) on the four standardized predictors. Tunes hidden units and weight decay with country-grouped CV, averaging 5 random starts per configuration. Takes several minutes. | `output/tables/nn_cv_folds.csv`, `output/tables/nn_cv_summary.csv`, `output/models/neural_network_model.rds` |
 | `R/11_extended_baselines.R` | Refits OLS and Lasso with the engineered features (#39): region and income dummies, `year`, the GDP × education interaction, and optionally the 1-year lags. Uses the same country-grouped folds, compares with the 4-predictor baselines, and adds one feature group at a time to show which group drives the change. | `output/tables/extended_baselines_comparison.csv`, `extended_feature_ablation.csv`, `lasso_extended_coefficients.csv`, `extended_cv_folds.csv` |
+| `R/12_residuals.R` | Reloads the fitted models from `output/models/` (run R/07–R/11 first), predicts the test set, checks each RMSE against `model_results.csv`, and breaks errors down by income group, region and country. | `output/tables/residuals_test.csv`, `output/tables/residuals_by_group.csv`, `output/tables/residuals_worst_countries.csv`, `output/figures/residuals_rmse_by_group.png`, `output/figures/residuals_vs_predictors.png` |
 
 What the EDA figures show is written up in [EDA-Findings.md](EDA-Findings.md). Each `R/03_eda_*.R` script has a hand-test checklist in `tests/manual/`. The figures and tables they produce are committed in `output/figures/` and `output/tables/`; re-run the scripts to regenerate them after the data changes.
 
@@ -130,6 +131,7 @@ Rscript.exe R/08_polynomial_regression.R
 Rscript.exe R/09_regularized_regression.R
 Rscript.exe R/10_neural_network.R
 Rscript.exe R/11_extended_baselines.R
+Rscript.exe R/12_residuals.R
 ```
 
 The shared evaluation helper (`R/06_evaluate.R`) is loaded automatically by each model script.
@@ -179,6 +181,34 @@ Recommended feature set for the tree and boosting models (#19–#22): the extend
 
 These results describe predictive associations and should not be interpreted as causal relationships.
 
+### Where the models miss (#40)
+
+`R/12_residuals.R` breaks the test errors down by group (residual = actual − predicted, so positive means the model predicted too low). It covers all six baselines plus the two extended models from #39 (without lags, so every model is scored on the same 581 rows).
+
+![Test RMSE by income group and region](output/figures/residuals_rmse_by_group.png)
+
+| Group (countries) | OLS | Polynomial | Neural net | OLS extended | Mean residual: OLS → OLS extended |
+|---|---:|---:|---:|---:|---:|
+| All countries (125) | 2.71 | 2.34 | 2.36 | 2.22 | +0.77 → +0.20 |
+| Low income (11) | 1.98 | 2.56 | 2.92 | 2.24 | +0.28 → −0.55 |
+| Lower middle income (26) | 3.19 | 2.43 | 2.41 | 2.19 | −0.58 → +0.20 |
+| Upper middle income (38) | 2.33 | 2.16 | 2.16 | 2.25 | +0.36 → −0.01 |
+| High income (50) | 2.85 | 2.38 | 2.35 | 2.20 | +1.78 → +0.48 |
+| Sub-Saharan Africa (23) | 3.60 | 2.68 | 2.84 | 2.93 | −1.28 → +0.46 |
+| Middle East, North Africa, Afghanistan & Pakistan (15) | 2.96 | 2.83 | 2.64 | 2.03 | +2.48 → +0.87 |
+| Europe & Central Asia (42) | 2.65 | 2.09 | 2.17 | 1.88 | +1.63 → +0.23 |
+
+Test RMSE in years. Every group and model, including ridge, lasso, elastic net and Lasso extended, is in `residuals_by_group.csv`.
+
+What it shows:
+
+- **The 4-predictor models predict too low on average** (+0.55 to +0.77 years), because the test years sit higher than the training years and none of them uses `year`. OLS extended, which adds `year`, cuts this to +0.20.
+- **The curved models (polynomial, neural net) help most where straight-line OLS is worst:** Sub-Saharan Africa (3.60 → 2.68), lower-middle income (3.19 → 2.43) and high income (2.85 → 2.38). In `residuals_vs_predictors.png`, OLS under-predicts low-mortality countries by about 3 years; the polynomial residuals are much flatter.
+- **The curved models do worse for the 11 low-income countries** (1.98 → 2.56 and 2.92). The bend they learn at the bottom of the range over-corrects; the neural net over-predicts below about $1,000 GDP per capita.
+- **The extended features fix a different problem: group-level bias.** All the 4-predictor models under-predict the Middle East, North Africa, Afghanistan & Pakistan by about 2.2–2.5 years. With the region dummies and `year`, that falls to +0.87 and the RMSE from 2.96 to 2.03. This answers the peer-feedback question about adding region. High income (+1.78 → +0.48) and Europe & Central Asia (+1.63 → +0.23) improve the same way.
+- **But OLS extended is still a straight line**, so in Sub-Saharan Africa (2.93) it does worse than the polynomial (2.68). Curvature and the extra features fix different misses, so a curved model with the extended features is the obvious next step.
+- **Largest country errors** (`residuals_worst_countries.csv` has the top 10 per model): Lesotho and Eswatini are predicted too high by every model, by about 6 years for the polynomial, neural net and OLS extended and 8.7–10.5 years for the straight-line 4-predictor models (HIV/AIDS lowers life expectancy below what child mortality suggests). Russia is predicted 4.1–5.7 years too high (a high-income country with low life expectancy). OLS extended's worst miss is Cabo Verde, predicted 6.5 years too low: the Sub-Saharan Africa dummy (about −3 years) drags down a country whose life expectancy is far above the regional average. These are candidates for the case studies (#28).
+
 ### Output Files
 
 Regression results are saved in `output/tables/`:
@@ -193,6 +223,9 @@ Regression results are saved in `output/tables/`:
 | `regularized_cv_summary.csv` | Alpha, lambda, and CV RMSE for regularized models |
 | `lasso_coefficients.csv` | Lasso coefficients for feature-importance discussion |
 | `nn_cv_folds.csv` | Neural network cross-validation metrics by configuration and fold |
+| `residuals_test.csv` | Test-set prediction and residual for every model and country-year |
+| `residuals_by_group.csv` | RMSE, MAE and mean residual by model for all countries, each income group and each region |
+| `residuals_worst_countries.csv` | The 10 countries with the largest RMSE for each model |
 | `nn_cv_summary.csv` | Neural network CV summary by hidden units and weight decay (best first) |
 | `extended_baselines_comparison.csv` | OLS and Lasso with the 4-predictor, extended and extended + lags feature sets: grouped CV and test metrics |
 | `extended_feature_ablation.csv` | OLS grouped CV and test RMSE when adding one feature group at a time, plus mean test residual |

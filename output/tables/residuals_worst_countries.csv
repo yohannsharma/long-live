@@ -1,0 +1,81 @@
+"model","country","iso3c","region","income","n_years","RMSE","mean_residual","rank"
+"OLS","Eswatini","SWZ","Sub-Saharan Africa","Lower middle income",2,10.2157271888411,-10.207075941059,1
+"OLS","Lesotho","LSO","Sub-Saharan Africa","Lower middle income",3,8.66619670645636,-8.6490809592046,2
+"OLS","Andorra","AND","Europe & Central Asia","High income",5,6.74122072469273,6.73888626491686,3
+"OLS","Niger","NER","Sub-Saharan Africa","Low income",3,6.00945055963055,6.00808586065873,4
+"OLS","South Africa","ZAF","Sub-Saharan Africa","Upper middle income",5,6.00065215683161,-5.979776413084,5
+"OLS","Namibia","NAM","Sub-Saharan Africa","Lower middle income",5,5.97831914379659,-5.88854267307944,6
+"OLS","Nigeria","NGA","Sub-Saharan Africa","Lower middle income",4,5.86858864702333,-5.86304831235881,7
+"OLS","Albania","ALB","Europe & Central Asia","Upper middle income",5,5.32376582135461,5.31805206453269,8
+"OLS","Malta","MLT","Middle East, North Africa, Afghanistan & Pakistan","High income",5,5.170622661302,5.16666286743228,9
+"OLS","Russian Federation","RUS","Europe & Central Asia","High income",5,4.82084621105855,-4.78958044121601,10
+"Polynomial","Lesotho","LSO","Sub-Saharan Africa","Lower middle income",3,6.2227506103607,-6.20948842857755,1
+"Polynomial","Eswatini","SWZ","Sub-Saharan Africa","Lower middle income",2,5.99043047470496,-5.9789684458264,2
+"Polynomial","Russian Federation","RUS","Europe & Central Asia","High income",5,5.6924468690703,-5.67506720732424,3
+"Polynomial","Andorra","AND","Europe & Central Asia","High income",5,5.15346591597015,5.15006520446292,4
+"Polynomial","Niger","NER","Sub-Saharan Africa","Low income",3,4.97855574023135,4.96798952845931,5
+"Polynomial","Dominican Republic","DOM","Latin America & Caribbean","Upper middle income",5,4.81616027517891,4.81121505438704,6
+"Polynomial","Malta","MLT","Middle East, North Africa, Afghanistan & Pakistan","High income",5,4.69585150350786,4.69188835304723,7
+"Polynomial","Timor-Leste","TLS","East Asia & Pacific","Lower middle income",5,4.67918392720391,4.6776016092163,8
+"Polynomial","Costa Rica","CRI","Latin America & Caribbean","High income",5,4.32664118814551,4.32190615385814,9
+"Polynomial","Albania","ALB","Europe & Central Asia","Upper middle income",5,4.29301201357651,4.28033001808942,10
+"Ridge","Eswatini","SWZ","Sub-Saharan Africa","Lower middle income",2,10.2858526698763,-10.277512898978,1
+"Ridge","Lesotho","LSO","Sub-Saharan Africa","Lower middle income",3,8.7199322210243,-8.70268373428618,2
+"Ridge","Andorra","AND","Europe & Central Asia","High income",5,6.7761940870145,6.77374465915688,3
+"Ridge","South Africa","ZAF","Sub-Saharan Africa","Upper middle income",5,6.08039525750544,-6.05937375306947,4
+"Ridge","Namibia","NAM","Sub-Saharan Africa","Lower middle income",5,6.02364400856638,-5.93392608648442,5
+"Ridge","Niger","NER","Sub-Saharan Africa","Low income",3,5.95345466779975,5.95215455251441,6
+"Ridge","Nigeria","NGA","Sub-Saharan Africa","Lower middle income",4,5.93537171130763,-5.92972864681861,7
+"Ridge","Albania","ALB","Europe & Central Asia","Upper middle income",5,5.30675144754433,5.30082429094734,8
+"Ridge","Malta","MLT","Middle East, North Africa, Afghanistan & Pakistan","High income",5,5.19125558435798,5.18734097229917,9
+"Ridge","Russian Federation","RUS","Europe & Central Asia","High income",5,4.7936098370013,-4.76254587824731,10
+"Lasso","Eswatini","SWZ","Sub-Saharan Africa","Lower middle income",2,10.4904801831812,-10.4831639334153,1
+"Lasso","Lesotho","LSO","Sub-Saharan Africa","Lower middle income",3,8.89586504628978,-8.87866291498698,2
+"Lasso","Andorra","AND","Europe & Central Asia","High income",5,6.83883139498732,6.83600546486843,3
+"Lasso","South Africa","ZAF","Sub-Saharan Africa","Upper middle income",5,6.25927423365723,-6.23796978159864,4
+"Lasso","Namibia","NAM","Sub-Saharan Africa","Lower middle income",5,6.13976599932295,-6.05139639201374,5
+"Lasso","Niger","NER","Sub-Saharan Africa","Low income",3,5.92148960461416,5.92043092218481,6
+"Lasso","Nigeria","NGA","Sub-Saharan Africa","Lower middle income",4,5.85559976316262,-5.84943182984296,7
+"Lasso","Malta","MLT","Middle East, North Africa, Afghanistan & Pakistan","High income",5,5.23184319930925,5.22787868449806,8
+"Lasso","Albania","ALB","Europe & Central Asia","Upper middle income",5,5.14571552966636,5.1387298324287,9
+"Lasso","Fiji","FJI","East Asia & Pacific","Upper middle income",5,4.88933218170997,-4.87513638114767,10
+"Elastic net","Eswatini","SWZ","Sub-Saharan Africa","Lower middle income",2,10.4970593821051,-10.4897254574699,1
+"Elastic net","Lesotho","LSO","Sub-Saharan Africa","Lower middle income",3,8.90165246000072,-8.88440441441217,2
+"Elastic net","Andorra","AND","Europe & Central Asia","High income",5,6.83783648495537,6.83501222509062,3
+"Elastic net","South Africa","ZAF","Sub-Saharan Africa","Upper middle income",5,6.26014066689474,-6.23878740987969,4
+"Elastic net","Namibia","NAM","Sub-Saharan Africa","Lower middle income",5,6.14530754049457,-6.05682856633911,5
+"Elastic net","Niger","NER","Sub-Saharan Africa","Low income",3,5.89932992636305,5.8982607749182,6
+"Elastic net","Nigeria","NGA","Sub-Saharan Africa","Lower middle income",4,5.88537941408526,-5.87923097121305,7
+"Elastic net","Malta","MLT","Middle East, North Africa, Afghanistan & Pakistan","High income",5,5.23232430082712,5.22836010581653,8
+"Elastic net","Albania","ALB","Europe & Central Asia","Upper middle income",5,5.15756907526164,5.15062224655605,9
+"Elastic net","Fiji","FJI","East Asia & Pacific","Upper middle income",5,4.88465946090931,-4.87052854449163,10
+"Neural network","Lesotho","LSO","Sub-Saharan Africa","Lower middle income",3,6.3558322144501,-6.34668137181783,1
+"Neural network","Niger","NER","Sub-Saharan Africa","Low income",3,6.06668874910139,6.06335185854893,2
+"Neural network","Eswatini","SWZ","Sub-Saharan Africa","Lower middle income",2,5.63529466903121,-5.62590449353292,3
+"Neural network","Andorra","AND","Europe & Central Asia","High income",5,5.35496507958351,5.35172874637342,4
+"Neural network","Timor-Leste","TLS","East Asia & Pacific","Lower middle income",5,4.49607090763307,4.49470447360623,5
+"Neural network","Albania","ALB","Europe & Central Asia","Upper middle income",5,4.47973377318184,4.47242758844448,6
+"Neural network","Burundi","BDI","Sub-Saharan Africa","Low income",5,4.28899358549008,-4.28757038793914,7
+"Neural network","Fiji","FJI","East Asia & Pacific","Upper middle income",5,4.14438626324965,-4.08588573935298,8
+"Neural network","Russian Federation","RUS","Europe & Central Asia","High income",5,4.13837842447616,-4.11045491078979,9
+"Neural network","Dominican Republic","DOM","Latin America & Caribbean","Upper middle income",5,4.11695999973795,4.11086308056447,10
+"OLS extended","Cabo Verde","CPV","Sub-Saharan Africa","Upper middle income",5,6.50886398876303,6.50674573265405,1
+"OLS extended","Lesotho","LSO","Sub-Saharan Africa","Lower middle income",3,5.99706050633271,-5.97733624352492,2
+"OLS extended","Eswatini","SWZ","Sub-Saharan Africa","Lower middle income",2,5.96894527079687,-5.95067515300859,3
+"OLS extended","Russian Federation","RUS","Europe & Central Asia","High income",5,5.00333215893467,-4.98492955628815,4
+"OLS extended","Fiji","FJI","East Asia & Pacific","Upper middle income",5,4.83209270568119,-4.82227974809738,5
+"OLS extended","Andorra","AND","Europe & Central Asia","High income",5,4.79961901500231,4.78653241759221,6
+"OLS extended","Albania","ALB","Europe & Central Asia","Upper middle income",5,4.1257422600804,4.12439638710646,7
+"OLS extended","St. Kitts and Nevis","KNA","Latin America & Caribbean","High income",5,4.06951175139204,-4.06586592918609,8
+"OLS extended","Costa Rica","CRI","Latin America & Caribbean","High income",5,4.01834806881691,4.00927426510639,9
+"OLS extended","Niger","NER","Sub-Saharan Africa","Low income",3,3.92253115279724,3.91599917943045,10
+"Lasso extended","Eswatini","SWZ","Sub-Saharan Africa","Lower middle income",2,7.47679628238828,-7.46567099405658,1
+"Lasso extended","Lesotho","LSO","Sub-Saharan Africa","Lower middle income",3,7.12781767137805,-7.10950564051574,2
+"Lasso extended","Andorra","AND","Europe & Central Asia","High income",5,5.85633838203919,5.84637919555327,3
+"Lasso extended","Fiji","FJI","East Asia & Pacific","Upper middle income",5,5.50789525603041,-5.4988218062598,4
+"Lasso extended","Cabo Verde","CPV","Sub-Saharan Africa","Upper middle income",5,5.43868189459801,5.43772403851177,5
+"Lasso extended","Albania","ALB","Europe & Central Asia","Upper middle income",5,4.70422605567816,4.70066645036631,6
+"Lasso extended","Niger","NER","Sub-Saharan Africa","Low income",3,4.5694042734564,4.56498068988568,7
+"Lasso extended","Russian Federation","RUS","Europe & Central Asia","High income",5,4.5197694488645,-4.49779778120901,8
+"Lasso extended","St. Kitts and Nevis","KNA","Latin America & Caribbean","High income",5,4.39346671342579,-4.39122775129548,9
+"Lasso extended","Malta","MLT","Middle East, North Africa, Afghanistan & Pakistan","High income",5,4.04620783832533,4.03653484614574,10

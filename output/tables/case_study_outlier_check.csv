@@ -1,0 +1,4 @@
+"country","year","flag","period","life_exp","resid_Polynomial","resid_OLS_extended","abs_resid_pctile_Polynomial","abs_resid_pctile_OLS_extended"
+"Myanmar",2008,"yoy_jump","fit (2000-2014)",56.364,1.03203713262983,-1.38229393668535,34,48
+"Myanmar",2009,"yoy_jump","fit (2000-2014)",63.095,0.28375164154,-0.446412180504012,9,18
+"Syrian Arab Republic",2012,"yoy_jump","fit (2000-2014)",66.206,-2.57245174049869,-4.25928069538233,73,92

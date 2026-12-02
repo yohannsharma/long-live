@@ -1,0 +1,23 @@
+"model","indicator","rmse_increase","rmse_increase_sd","baseline_rmse","model_label","rank"
+"OLS_extended","Under-5 mortality",3.85686938834466,0.156556166165758,2.21759870415677,"OLS extended",1
+"OLS_extended","GDP per capita",2.37795639493038,0.0865409130133166,2.21759870415677,"OLS extended",2
+"OLS_extended","Region",1.15494276236778,0.0650358477198325,2.21759870415677,"OLS extended",3
+"OLS_extended","Secondary enrollment",0.648831302837013,0.0539342681165153,2.21759870415677,"OLS extended",4
+"OLS_extended","Income group",0.0748687541094768,0.0199955281463294,2.21759870415677,"OLS extended",5
+"OLS_extended","Population",0.0424765591534303,0.0137939895990624,2.21759870415677,"OLS extended",6
+"OLS_extended","Year",0.00852750056299752,0.00356123413897056,2.21759870415677,"OLS extended",7
+"Polynomial","Under-5 mortality",7.38947527465917,0.259061439766823,2.3392680761458,"Polynomial",1
+"Polynomial","GDP per capita",0.984086518892047,0.0488905881505071,2.3392680761458,"Polynomial",2
+"Polynomial","Secondary enrollment",0.31196389113447,0.0457666172237671,2.3392680761458,"Polynomial",3
+"Polynomial","Population",0.146122038377881,0.025531485400673,2.3392680761458,"Polynomial",4
+"Lasso_extended","Under-5 mortality",3.71152813485967,0.157882055088839,2.33678249045319,"Lasso extended",1
+"Lasso_extended","GDP per capita",2.07786028475811,0.0796586546303576,2.33678249045319,"Lasso extended",2
+"Lasso_extended","Region",0.65208371728247,0.0453010588528479,2.33678249045319,"Lasso extended",3
+"Lasso_extended","Secondary enrollment",0.492224750637366,0.0434841345472032,2.33678249045319,"Lasso extended",4
+"Lasso_extended","Population",0.0569460865271803,0.0132689472370409,2.33678249045319,"Lasso extended",5
+"Lasso_extended","Income group",0.034631881227225,0.00802725411575575,2.33678249045319,"Lasso extended",6
+"Lasso_extended","Year",0.00507886118736485,0.00175320577849715,2.33678249045319,"Lasso extended",7
+"Neural_Network","Under-5 mortality",6.28491941373056,0.237774176473593,2.35571805406659,"Neural network",1
+"Neural_Network","GDP per capita",1.59206822275727,0.067659213824966,2.35571805406659,"Neural network",2
+"Neural_Network","Population",0.192285473564792,0.0294987163927421,2.35571805406659,"Neural network",3
+"Neural_Network","Secondary enrollment",0.0715574704676807,0.0194076251369742,2.35571805406659,"Neural network",4

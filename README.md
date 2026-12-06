@@ -46,6 +46,8 @@ Run the scripts in order from the project root:
 | `R/17_gradient_boosting.R` | Tunes learning rate, tree depth, and number of trees using country-grouped CV. | `output/tables/gradient_boosting_cv.csv`, `output/models/gradient_boosting.rds` |
 | `R/18_xgboost.R` | Tunes learning rate, tree depth, and boosting rounds using country-grouped CV. | `output/tables/xgboost_cv.csv`, `output/models/xgboost.ubj` |
 | `R/19_time_windows.R` | Refits OLS extended, random forest and XGBoost inside each of the four time windows (2000–04, 2005–09, 2010–14, 2015–19), with country-grouped CV error, permutation importance and standardized OLS coefficients per window. Run after R/16 and R/18 (it reuses their selected settings). | `output/tables/time_windows_*.csv`, `output/figures/time_windows_*.png` |
+| `R/20_tuning_summary.R` | Checks that every model is tuned on the same country-grouped folds, records each model's chosen settings with CV RMSE on one basis, tries one step past each grid edge, and checks the tree models' test results for leakage by scoring unseen countries. Run after R/07–R/11 and R/15–R/18. | `output/tables/tuning_*.csv` |
+| `R/21_robustness.R` | Refits OLS extended, random forest and XGBoost on the prim, noedu and gap7 datasets (plus the main countries without education), with test and CV metrics, permutation importance ranks, and the US residual. Adds the variant rows to `model_results.csv`. | `output/tables/robustness_*.csv`, `output/figures/robustness_rmse.png` |
 
 What the EDA figures show is written up in [EDA-Findings.md](EDA-Findings.md). Each `R/03_eda_*.R` script has a hand-test checklist in `tests/manual/`. The figures and tables they produce are committed in `output/figures/` and `output/tables/`; re-run the scripts to regenerate them after the data changes.
 
@@ -149,6 +151,8 @@ Rscript R/16_random_forest.R
 Rscript R/17_gradient_boosting.R
 Rscript R/18_xgboost.R
 Rscript R/19_time_windows.R
+Rscript R/20_tuning_summary.R
+Rscript R/21_robustness.R
 ```
 
 The shared evaluation helper (`R/06_evaluate.R`) is loaded automatically by each model script.
@@ -340,6 +344,73 @@ Change in life expectancy (in SDs) per 1 SD change in the indicator, both scaled
 
 Caveats: each window has 575–627 rows, so differences of a few tenths of a year between windows are within noise. The 2015–19 window is the test period; it is used here only to describe how the relationships shift, not to choose models. These are predictive associations, not causal effects.
 
+### Hyperparameter tuning across models (#24)
+
+`R/20_tuning_summary.R` checks that every model was tuned the same way and records what each one chose. Every model script (R/07–R/11, R/15–R/18) uses the same 5 country-grouped folds from `model_data$fold_id` (372 / 365 / 359 / 366 / 366 training rows; every country sits in exactly one fold). The script checks this, then puts every CV error on the same basis: the mean of the 5 per-fold RMSEs. R/09 reports ridge, lasso and elastic net with glmnet's pooled RMSE (about 3.16), so those three are refit here fold by fold at their chosen settings (about 3.03).
+
+| Model | Features | Tuned | Settings tried | Chosen | CV RMSE | Test RMSE |
+|---|---|---|---:|---|---:|---:|
+| OLS | 4 base | — | 1 | — | 3.04 | 2.71 |
+| Polynomial | 4 base | degree | 3 | degree 2 | 2.75 | 2.34 |
+| Ridge | 4 base | lambda | 200 | lambda 0.040 | 3.04 | 2.72 |
+| Lasso | 4 base | lambda | 200 | lambda 0.055 | 3.03 | 2.73 |
+| Elastic net | 4 base | alpha, lambda | 600 | alpha 0.75, lambda 0.071 | 3.03 | 2.73 |
+| Neural network | 4 base | size, decay | 16 | 2 units, decay 1 | 2.69 | 2.36 |
+| OLS extended | 15 extended | — | 1 | — | 2.97 | 2.22 |
+| Lasso extended | 15 extended | lambda | 200 | lambda 0.083 | 2.86 | 2.34 |
+| Decision tree | 15 extended | cp, maxdepth | 9 | cp 0.001, depth 8 | 3.14 | 2.51 |
+| Random forest | 15 extended | mtry, num.trees | 6 | mtry 15, 500 trees | 2.60 | 1.46 |
+| Gradient boosting | 15 extended | shrinkage, depth, n.trees | 8 | 0.03, depth 3, 500 trees | 2.62 | 1.76 |
+| XGBoost | 15 extended | eta, max_depth, nrounds | 8 | 0.1, depth 4, 100 rounds | 2.46 | 1.52 |
+
+CV RMSE = mean of the 5 per-fold RMSEs on held-out countries, 2000–2014. Full table, with the grid-edge flags, in `tuning_summary.csv`.
+
+**Choices on the edge of their grid.** The decision tree, neural net (decay), random forest and both boosting models picked a value at the end of their grid, so a better setting might lie just outside it. The script tries one step further on the same folds (`tuning_edge_check.csv`); the saved models are not changed:
+
+| Model | Best one step further | CV RMSE: current → best |
+|---|---|---:|
+| Decision tree | cp 0.0005, depth 8 | 3.14 → 3.02 |
+| Gradient boosting | shrinkage 0.01, depth 5, 1,000 trees | 2.62 → 2.51 |
+| XGBoost | 50 rounds (same eta and depth) | 2.465 → 2.460 |
+| Neural network | decay 1 (unchanged; 3 and 10 are worse) | 2.69 → 2.69 |
+| Random forest | 500 trees (1,000 no better; mtry 15 already uses every predictor) | 2.60 → 2.60 |
+
+The neural net, random forest and XGBoost are already at their best. The decision tree and gradient boosting would gain about 0.1 years of CV RMSE from a wider grid. The decision tree stays the weakest tree model. Gradient boosting would move between XGBoost (2.46) and random forest (2.60) on CV, so a retune is worth doing if R/17 is rerun, but it wouldn't change the conclusions.
+
+**Is random forest's test score too good?** Its test RMSE (1.46) is far below its CV RMSE (2.60), a much bigger gap than for OLS extended (2.22 vs. 2.97). The script rules out leakage: training and test years don't overlap, life expectancy is never a predictor, and the only time-shifted columns are 1-year lags of the predictors. The gap comes from what the two scores measure. CV holds out whole countries, but the test set holds out later years of countries the model has already seen, and a flexible model learns each country's level from its 2000–2014 rows. Scoring the 2015–2019 rows the CV way, with each country's model trained without that country (`tuning_unseen_country_test.csv`):
+
+| Model | CV RMSE | Test RMSE, seen countries | Test RMSE, unseen countries |
+|---|---:|---:|---:|
+| OLS extended | 2.97 | 2.22 | 2.65 |
+| Random forest | 2.60 | 1.46 | 2.51 |
+| XGBoost | 2.46 | 1.52 | 2.44 |
+
+On unseen countries, random forest's error rises to its CV level. So most of its test advantage is country familiarity, not leakage. That's legitimate for forecasting countries already in the data, but for a new country the tree models beat OLS extended by 0.14–0.21 years, not 0.7.
+
+### Robustness: alternative datasets (#29)
+
+`R/21_robustness.R` refits the three best models on the robustness datasets, with the settings chosen on the main dataset and each dataset's own train/test split and folds. To separate "more countries" from "no education indicator", it also refits on the main countries with secondary enrollment removed (`main_no_edu`).
+
+![RMSE on each dataset](output/figures/robustness_rmse.png)
+
+| Dataset | Countries | Education | OLS extended | Random forest | XGBoost |
+|---|---:|---|---:|---:|---:|
+| main | 127 | secondary | 2.22 (2.97) | **1.46** (2.60) | 1.52 (2.46) |
+| main_no_edu | 127 | none | 2.36 (3.05) | **1.46** (2.61) | 1.54 (2.56) |
+| prim | 155 | primary | 2.52 (3.02) | **1.70** (2.63) | **1.70** (2.51) |
+| noedu | 189 | none | 2.55 (3.08) | 2.05 (2.84) | **1.87** (2.86) |
+| gap7 | 147 | secondary | 2.46 (3.06) | **1.66** (2.60) | 1.74 (2.48) |
+
+Test RMSE, 2015–2019 (CV RMSE on held-out countries in brackets), in years. The prim / noedu / gap7 test rows are also in `model_results.csv`.
+
+- **The main conclusions hold on every dataset.** Under-5 mortality is the most important indicator and GDP per capita the second in all 15 dataset-model combinations (`robustness_importance.csv`). The tree models beat OLS extended on every dataset, by 0.5–0.9 years on the test set.
+- **Education indicator (prim, main_no_edu):** removing secondary enrollment from the main countries barely matters for the trees (random forest 1.46 → 1.46, XGBoost 1.52 → 1.54) and costs OLS 0.14 years. Primary enrollment carries almost no information (permutation importance 0.05 for OLS, 0.21 for the forest). So the results aren't sensitive to which education indicator is used, because GDP and child mortality already carry most of what it adds.
+- **Sample size (noedu):** dropping education keeps 189 countries instead of 127, but errors rise (random forest CV 2.60 → 2.84, test 1.46 → 2.05). `main_no_edu` shows that's not from losing education. The 62 added countries, the ones the main dataset drops for missing enrollment data, are simply harder to predict. The main dataset trades coverage for a cleaner, easier sample, so its error figures are on the optimistic side for the full world.
+- **The 30% missingness rule (gap7):** interpolating gaps of up to 7 years keeps 20 more countries, including the US. CV error is almost unchanged (random forest 2.60 vs. 2.60, XGBoost 2.48 vs. 2.46), and the importance ranking is the same at the top. The rule doesn't change the conclusions.
+- **United States** (`robustness_usa.csv`): in gap7 and noedu, where it's in the training data, every model predicts the US too high in 2015–2019, by 0.7–2.6 years (actual 78.6). That matches the #28 case study. The tree models miss by less because they have seen the US's own 2000–2014 rows.
+
+Caveat: the hyperparameters were tuned on the main dataset only. Retuning on each dataset could lower its error a little, but wouldn't change these comparisons.
+
 ### Output Files
 
 Regression results are saved in `output/tables/`:
@@ -373,6 +444,12 @@ Regression results are saved in `output/tables/`:
 | `time_windows_metrics.csv` | Rows, countries, and out-of-fold RMSE, MAE and R² for each model in each time window |
 | `time_windows_importance.csv` | Mean and standard deviation of the rise in CV RMSE after shuffling each indicator, by window and model |
 | `time_windows_coefficients.csv` | Standardized OLS coefficients and standard errors for the four base indicators in each window |
+| `tuning_summary.csv` | Each model's tuned parameters, number of settings tried, chosen setting, whether it sits on a grid edge, CV RMSE (mean of fold RMSEs) and test RMSE |
+| `tuning_edge_check.csv` | Best CV RMSE one step past each grid edge, compared with the current setting |
+| `tuning_unseen_country_test.csv` | Test RMSE for countries seen in training vs. countries held out, for the leak check |
+| `robustness_metrics.csv` | Test and CV metrics for OLS extended, random forest and XGBoost on each dataset |
+| `robustness_importance.csv` | Permutation importance and rank of each indicator, by dataset and model |
+| `robustness_usa.csv` | US actual vs. predicted life expectancy, 2015–2019, in the datasets that include it |
 | `wdi_summary.csv` | Summary statistics for the cleaned WDI data |
 
 Trained models are saved locally in `output/models/`. XGBoost saves `xgboost.ubj`, and the other model scripts save `.rds` files.

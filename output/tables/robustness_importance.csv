@@ -1,0 +1,100 @@
+"dataset","model","indicator","rmse_increase","rmse_increase_sd","rank"
+"main","OLS_extended","GDP per capita",2.39048512623773,0.088732686775251,2
+"main","OLS_extended","Education",0.654012127451986,0.0530402129299872,4
+"main","OLS_extended","Under-5 mortality",3.81962053744347,0.0961997760494542,1
+"main","OLS_extended","Population",0.0409248560826243,0.0139882621061013,6
+"main","OLS_extended","Year",0.0046448004782631,0.00596789155058212,7
+"main","OLS_extended","Region",1.16126085371236,0.046401747680169,3
+"main","OLS_extended","Income group",0.0716057157572799,0.0189510318745067,5
+"main","Random_Forest","GDP per capita",2.16157398018633,0.0600858477837221,2
+"main","Random_Forest","Education",0.1678043337315,0.0156360791642145,5
+"main","Random_Forest","Under-5 mortality",7.14840750642401,0.167065989555782,1
+"main","Random_Forest","Population",0.801012858112289,0.0512658435582581,3
+"main","Random_Forest","Year",0,0,7
+"main","Random_Forest","Region",0.420358377355094,0.0298505620586432,4
+"main","Random_Forest","Income group",0.0394888689175582,0.00373908214964936,6
+"main","XGBoost","GDP per capita",2.05739776203893,0.051172854226378,2
+"main","XGBoost","Education",0.128307224134759,0.0171177524803262,5
+"main","XGBoost","Under-5 mortality",6.69542918929267,0.196804782964155,1
+"main","XGBoost","Population",0.67781266308642,0.0480108543150374,3
+"main","XGBoost","Year",0,0,7
+"main","XGBoost","Region",0.508175277616883,0.0443451072264934,4
+"main","XGBoost","Income group",0.0671160366277868,0.00506685657664125,6
+"main_no_edu","OLS_extended","GDP per capita",2.15641780362627,0.0988759674405246,2
+"main_no_edu","OLS_extended","Under-5 mortality",3.06840532134269,0.0613709246946239,1
+"main_no_edu","OLS_extended","Population",0.0571129444318883,0.0130025467780221,5
+"main_no_edu","OLS_extended","Year",0.00852510644835527,0.0042353337613263,6
+"main_no_edu","OLS_extended","Region",1.05770405231181,0.0664064621466852,3
+"main_no_edu","OLS_extended","Income group",0.261151794355405,0.0388621443690651,4
+"main_no_edu","Random_Forest","GDP per capita",2.20284161300939,0.0703194219687484,2
+"main_no_edu","Random_Forest","Under-5 mortality",6.99209389723095,0.266355690108184,1
+"main_no_edu","Random_Forest","Population",0.897587246394082,0.110481175486859,3
+"main_no_edu","Random_Forest","Year",0,0,6
+"main_no_edu","Random_Forest","Region",0.457874935989998,0.0473366727846784,4
+"main_no_edu","Random_Forest","Income group",0.0595421572333352,0.00571088777818306,5
+"main_no_edu","XGBoost","GDP per capita",2.15167992996833,0.0413842294196318,2
+"main_no_edu","XGBoost","Under-5 mortality",6.55811577420423,0.27464285636752,1
+"main_no_edu","XGBoost","Population",0.684413392363689,0.0620122126867861,3
+"main_no_edu","XGBoost","Year",0,0,6
+"main_no_edu","XGBoost","Region",0.518173922177286,0.0257210014640744,4
+"main_no_edu","XGBoost","Income group",0.0439902135217653,0.00411226986398412,5
+"prim","OLS_extended","GDP per capita",1.98280496341033,0.0807329825226362,2
+"prim","OLS_extended","Education",0.0542240621310104,0.0166629743765134,6
+"prim","OLS_extended","Under-5 mortality",3.51739054629381,0.114633836366726,1
+"prim","OLS_extended","Population",0.160698207438522,0.0143804416921716,5
+"prim","OLS_extended","Year",0.0041312516397551,0.0038736801021246,7
+"prim","OLS_extended","Region",0.922947717320185,0.0409463945615952,3
+"prim","OLS_extended","Income group",0.258257133826303,0.0305873777538046,4
+"prim","Random_Forest","GDP per capita",2.51531049961169,0.0844280068000151,2
+"prim","Random_Forest","Education",0.208542995307208,0.0228094944600091,5
+"prim","Random_Forest","Under-5 mortality",6.6920481196463,0.148148230202675,1
+"prim","Random_Forest","Population",0.727238390495241,0.0703068058053435,3
+"prim","Random_Forest","Year",0,0,7
+"prim","Random_Forest","Region",0.492893850169927,0.0271488191404135,4
+"prim","Random_Forest","Income group",0.0428106738402271,0.00387172325211913,6
+"prim","XGBoost","GDP per capita",2.07653266277112,0.0577277073679378,2
+"prim","XGBoost","Education",0.14114204158614,0.0178082658397608,5
+"prim","XGBoost","Under-5 mortality",6.6902964594921,0.138998845720679,1
+"prim","XGBoost","Population",0.650327410491474,0.0396600363657191,3
+"prim","XGBoost","Year",0,0,7
+"prim","XGBoost","Region",0.477318371459566,0.0357858531793928,4
+"prim","XGBoost","Income group",0.0281806980676674,0.00625488901099283,6
+"noedu","OLS_extended","GDP per capita",2.9798887379591,0.0952961757654799,2
+"noedu","OLS_extended","Under-5 mortality",3.68751041259757,0.138080494556223,1
+"noedu","OLS_extended","Population",0.178589066579724,0.0263802144031239,5
+"noedu","OLS_extended","Year",0.00538136889429843,0.00287865387600398,6
+"noedu","OLS_extended","Region",1.17050304399962,0.0593451050868266,3
+"noedu","OLS_extended","Income group",0.471086041471487,0.0448206697268118,4
+"noedu","Random_Forest","GDP per capita",1.75877722641509,0.0759135664438185,2
+"noedu","Random_Forest","Under-5 mortality",7.2456314766522,0.0817343553353126,1
+"noedu","Random_Forest","Population",0.66068713055244,0.0197791947877444,3
+"noedu","Random_Forest","Year",0,0,6
+"noedu","Random_Forest","Region",0.31175542179946,0.0398187250119521,4
+"noedu","Random_Forest","Income group",0.060803995540181,0.0174197788563905,5
+"noedu","XGBoost","GDP per capita",1.90606689024992,0.0781690044758469,2
+"noedu","XGBoost","Under-5 mortality",6.89649314543086,0.179088182299586,1
+"noedu","XGBoost","Population",0.623538863919028,0.0506459781728014,3
+"noedu","XGBoost","Year",0,0,6
+"noedu","XGBoost","Region",0.385207644421788,0.0328553864318377,4
+"noedu","XGBoost","Income group",0.106897196978948,0.0170030478550435,5
+"gap7","OLS_extended","GDP per capita",2.63351144508424,0.134571745992489,2
+"gap7","OLS_extended","Education",0.760024053325802,0.0348164531085455,4
+"gap7","OLS_extended","Under-5 mortality",3.96243630641008,0.0965206449906181,1
+"gap7","OLS_extended","Population",0.101549142284065,0.0218981022802455,5
+"gap7","OLS_extended","Year",0.00572811700656417,0.00353737858752065,7
+"gap7","OLS_extended","Region",1.0446956351291,0.0305533215708877,3
+"gap7","OLS_extended","Income group",0.0260228026371137,0.0156909792631446,6
+"gap7","Random_Forest","GDP per capita",1.8668279918891,0.051612775835606,2
+"gap7","Random_Forest","Education",0.374663824387118,0.0307296628169142,5
+"gap7","Random_Forest","Under-5 mortality",7.18454001276864,0.187602489783736,1
+"gap7","Random_Forest","Population",0.9845055178603,0.0616386597413764,3
+"gap7","Random_Forest","Year",0,0,7
+"gap7","Random_Forest","Region",0.462030291480258,0.040142686079829,4
+"gap7","Random_Forest","Income group",0.0302897889973823,0.00441386289786995,6
+"gap7","XGBoost","GDP per capita",1.80737820439143,0.0574210639304468,2
+"gap7","XGBoost","Education",0.166087194644766,0.0172765408810824,5
+"gap7","XGBoost","Under-5 mortality",7.1034088346788,0.180761203241019,1
+"gap7","XGBoost","Population",0.742668872551277,0.0399375352777667,3
+"gap7","XGBoost","Year",0,0,7
+"gap7","XGBoost","Region",0.541630249855678,0.0400164574742783,4
+"gap7","XGBoost","Income group",0.0132066802865656,0.00352606578195366,6

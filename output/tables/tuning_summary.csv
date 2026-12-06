@@ -1,0 +1,13 @@
+"model","script","features","tuned","settings_tried","chosen","chosen_on_grid_edge","cv_rmse","cv_rmse_basis","test_rmse"
+"OLS_4_predictors","R/07","4 base","-",1,"none (no hyperparameters)","n/a",3.03903447028231,"mean of 5 fold RMSEs",2.7128015778407
+"Polynomial","R/08","4 base","degree",3,"degree = 2","no",2.74549870838654,"mean of 5 fold RMSEs",2.3392680761458
+"Ridge","R/09","4 base","lambda",200,"alpha = 0, lambda = 0.0401","no",3.03620654933312,"mean of 5 fold RMSEs (recomputed here; R/09 reports pooled RMSE)",2.71532268169801
+"Lasso","R/09","4 base","lambda",200,"alpha = 1, lambda = 0.0554","no",3.02763963786578,"mean of 5 fold RMSEs (recomputed here; R/09 reports pooled RMSE)",2.72709295939397
+"Elastic_Net","R/09","4 base","alpha, lambda",600,"alpha = 0.75, lambda = 0.0707","alpha",3.0269457323512,"mean of 5 fold RMSEs (recomputed here; R/09 reports pooled RMSE)",2.72854044342923
+"Neural_Network","R/10","4 base","size, decay",16,"size = 2, decay = 1","decay",2.69073472408913,"mean of 5 fold RMSEs",2.35571805406659
+"OLS_extended","R/11","15 extended","-",1,"none (no hyperparameters)","n/a",2.96950778849876,"mean of 5 fold RMSEs",2.21759870415677
+"Lasso_extended","R/11","15 extended","lambda",200,"lambda = 0.0831","no",2.85509059643524,"mean of 5 fold RMSEs",2.33678249045319
+"Decision_Tree","R/15","15 extended","cp, maxdepth",9,"cp = 0.001, maxdepth = 8","cp, maxdepth",3.14192524472575,"mean of 5 fold RMSEs",2.50645926041265
+"Random_Forest","R/16","15 extended","mtry, num.trees",6,"mtry = 15, num.trees = 500","mtry, num.trees",2.59994135344603,"mean of 5 fold RMSEs",1.45927759012038
+"Gradient_Boosting","R/17","15 extended","shrinkage, interaction.depth, n.trees",8,"shrinkage = 0.03, interaction.depth = 3, n.trees = 500","shrinkage, interaction.depth, n.trees",2.61615931942129,"mean of 5 fold RMSEs",1.75975751176535
+"XGBoost","R/18","15 extended","eta, max_depth, nrounds",8,"eta = 0.1, max_depth = 4, nrounds = 100","eta, max_depth, nrounds",2.46478418483987,"mean of 5 fold RMSEs",1.5240817128167

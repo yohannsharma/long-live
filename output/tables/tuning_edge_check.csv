@@ -1,0 +1,6 @@
+"model","current","current_cv_rmse","settings_tried","best_in_wider_grid","best_cv_rmse","cv_rmse_change"
+"Decision_Tree","cp = 0.001, maxdepth = 8",3.14192524472575,9,"cp = 5e-04, maxdepth = 8",3.01982245294537,-0.12210279178038
+"Neural_Network","size = 2, decay = 1",2.69073472408913,3,"size = 2, decay = 1",2.69073472408913,-1.77635683940025e-15
+"Random_Forest","mtry = 15, num.trees = 500",2.59994135344603,2,"mtry = 15, num.trees = 500",2.59994135344603,1.33226762955019e-15
+"Gradient_Boosting","shrinkage = 0.03, interaction.depth = 3, n.trees = 500",2.61615931942129,8,"shrinkage = 0.01, interaction.depth = 5, n.trees = 1000",2.50811485709718,-0.108044462324111
+"XGBoost","eta = 0.1, max_depth = 4, nrounds = 100",2.46478418483987,8,"eta = 0.1, max_depth = 4, nrounds = 50",2.46045498011161,-0.00432920472825815

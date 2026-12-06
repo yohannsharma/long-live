@@ -2,7 +2,7 @@
 
 CPTS 475 final project — Team Long Live Humanity.
 
-**Status (2026-11-24):** data, EDA, features, splits and the five baseline models (#1–#18) are done. Tree, boosting and neural-network models and the analysis (#19–#29, #39, #40) are next. See [Project-Progress.md](Project-Progress.md) for what's done, what's left and who's doing it.
+**Status (2026-12-05):** The decision tree, random forest, gradient boosting, and XGBoost models (#19–22) are implemented and evaluated. See [Project-Progress.md](Project-Progress.md) for the team’s overall progress.
 
 **Final report:** [Google Doc](https://docs.google.com/document/d/1E-rllyWyE79FAtXLJX0wetlZHyJvg0EPXHFNeldMI3Y/edit) ([#30](https://github.com/yohannsharma/long-live/issues/30)). Sections waiting on an open issue are marked **TO DO** with the issue number and owner; replace the marker with your results.
 
@@ -11,7 +11,7 @@ CPTS 475 final project — Team Long Live Humanity.
 Open `Long-Live-Humanity.Rproj` in RStudio (this sets the working directory to the project root), then install packages once:
 
 ```r
-install.packages(c("WDI", "dplyr", "tidyr", "zoo", "readr", "ggplot2", "scales", "patchwork", "glmnet"))
+install.packages(c("WDI", "dplyr", "tidyr", "zoo", "readr", "ggplot2", "scales", "patchwork", "glmnet", "rpart", "ranger", "gbm", "xgboost"))
 ```
 
 The EDA scripts need ggplot2 ≥ 3.4.0 and scales ≥ 1.2.0 (check with `packageVersion("ggplot2")` and `packageVersion("scales")`).
@@ -41,6 +41,10 @@ Run the scripts in order from the project root:
 | `R/12_residuals.R` | Reloads the fitted models from `output/models/` (run R/07–R/11 first), predicts the test set, checks each RMSE against `model_results.csv`, and breaks errors down by income group, region and country. | `output/tables/residuals_test.csv`, `output/tables/residuals_by_group.csv`, `output/tables/residuals_worst_countries.csv`, `output/figures/residuals_rmse_by_group.png`, `output/figures/residuals_vs_predictors.png` |
 | `R/13_feature_importance.R` | Permutation importance for the four best models: shuffles each indicator (GDP, enrollment, under-5 mortality, population, year, region, income group) across the test set 30 times and records the rise in test RMSE. Uses `R/model_predictions.R`, a shared loader for the saved models. | `output/tables/feature_importance_permutation.csv`, `output/figures/feature_importance_permutation.png` |
 | `R/14_case_studies.R` | Case studies: the US (from `md$usa`) and the countries with the largest errors, with actual vs. predicted life expectancy for 2000–2019, plus a cross-check against the flagged outliers. | `output/tables/case_study_*.csv`, `output/figures/case_studies.png` |
+| `R/15_decision_tree.R` | Tunes tree complexity and maximum depth using country-grouped CV. | `output/tables/decision_tree_cv.csv`, `output/models/decision_tree.rds` |
+| `R/16_random_forest.R` | Tunes the number of predictors considered per split and the number of trees using country-grouped CV. | `output/tables/random_forest_cv.csv`, `output/models/random_forest.rds` |
+| `R/17_gradient_boosting.R` | Tunes learning rate, tree depth, and number of trees using country-grouped CV. | `output/tables/gradient_boosting_cv.csv`, `output/models/gradient_boosting.rds` |
+| `R/18_xgboost.R` | Tunes learning rate, tree depth, and boosting rounds using country-grouped CV. | `output/tables/xgboost_cv.csv`, `output/models/xgboost.ubj` |
 
 What the EDA figures show is written up in [EDA-Findings.md](EDA-Findings.md). Each `R/03_eda_*.R` script has a hand-test checklist in `tests/manual/`. The figures and tables they produce are committed in `output/figures/` and `output/tables/`; re-run the scripts to regenerate them after the data changes.
 
@@ -50,12 +54,15 @@ Downstream scripts should load the `.rds` files (they keep `region` and `income`
 
 ```r
 md <- readRDS("data/processed/model_data.rds")
-md$train, md$test                # unscaled: lm, rpart, ranger, gbm, xgboost
-md$train_scaled, md$test_scaled  # standardized: ridge / lasso / elastic net, neural net
-md$scaler                        # mean and sd used for each column (from train)
-md$fold_id                       # CV fold (1-5) for each row of md$train, grouped by country
-md$folds                         # which training country is in which fold
-md$usa, md$usa_scaled            # US case-study rows (2005, 2013-2019)
+md$train         # Unscaled training rows, 2000–2014
+md$test          # Unscaled test rows, 2015–2019
+md$train_scaled  # Standardized training rows
+md$test_scaled   # Test rows standardized with the training-set parameters
+md$scaler        # Training means and standard deviations
+md$fold_id       # Fold number for each training row
+md$folds         # Country-to-fold assignments
+md$usa           # US case-study rows
+md$usa_scaled    # Standardized US case-study rows
 ```
 
 For tuning, use the saved folds rather than making new ones, e.g. `cv.glmnet(x, y, foldid = md$fold_id)`, or loop `k in 1:5` with `md$train[md$fold_id != k, ]` as training and `md$train[md$fold_id == k, ]` as validation. All of a country's years are in one fold, so validation is always on unseen countries. Folds are built from training countries only, balanced by row count and income group, with a fixed seed (475); the assignments are also in `output/tables/cv_folds.csv`.
@@ -136,15 +143,19 @@ Rscript.exe R/11_extended_baselines.R
 Rscript.exe R/12_residuals.R
 Rscript.exe R/13_feature_importance.R
 Rscript.exe R/14_case_studies.R
+Rscript R/15_decision_tree.R
+Rscript R/16_random_forest.R
+Rscript R/17_gradient_boosting.R
+Rscript R/18_xgboost.R
 ```
 
 The shared evaluation helper (`R/06_evaluate.R`) is loaded automatically by each model script.
 
 ### Model Results
 
-The following held-out test results were obtained using the main dataset:
+The table reports performance on the same 581 held-out country-year observations from 2015–2019. RMSE and MAE are measured in years of life expectancy.
 
-| Model | RMSE | MAE | R² |
+| Model | Test RMSE | Test MAE | Test R² |
 |---|---:|---:|---:|
 | OLS | 2.7128 | 2.1576 | 0.8516 |
 | Polynomial (degree 2) | 2.3393 | 1.9103 | 0.8896 |
@@ -152,16 +163,31 @@ The following held-out test results were obtained using the main dataset:
 | Lasso | 2.7271 | 2.1611 | 0.8500 |
 | Elastic Net | 2.7285 | 2.1624 | 0.8498 |
 | Neural network (2 hidden units, decay 1) | 2.3557 | 1.9393 | 0.8881 |
+| Decision tree | 2.5065 | 1.9122 | 0.8733 |
+| Random forest | 1.4593 | 1.0411 | 0.9571 |
+| Gradient boosting | 1.7598 | 1.4338 | 0.9375 |
+| XGBoost | 1.5241 | 1.1319 | 0.9532 |
 
-Polynomial regression achieved the lowest test RMSE among these models, with the neural network essentially tied (2.36 vs. 2.34 years). Both capture the curve in the relationships that the linear models miss.
+Among the six models using the four baseline predictors, polynomial regression had the lowest test RMSE (2.339 years), followed by the neural network (2.356 years).
 
 The neural network (#23) works best when it's tiny. In cross-validation, 2 hidden units with strong weight decay did best, and larger networks were worse (8 units: CV RMSE 2.80–3.21, against 2.69; an earlier run with 16 units scored 3.48–3.82) because they overfit the training countries. With about 1,800 training rows and four inputs, a larger network has nothing extra to learn, so it doesn't beat the simpler polynomial model. Tuning results are in `nn_cv_summary.csv`.
 
 Regularization did not substantially improve test accuracy compared with OLS. However, Lasso eliminated secondary school enrollment by assigning it a coefficient of zero.
 
+Random forest had the lowest test RMSE (1.459 years) and MAE (1.041 years) across the models shown. XGBoost had the lowest mean country-grouped validation RMSE among the four tree and boosting models (2.465 years). The validation folds measure performance on held-out countries, while the test set measures performance on later years.
+
+| Model | Settings selected by country-grouped CV |
+|---|---|
+| Decision tree | Complexity parameter `0.001`, maximum depth `8` |
+| Random forest | `15` predictors considered per split, `500` trees |
+| Gradient boosting | Learning rate `0.03`, depth `3`, `500` trees |
+| XGBoost | Learning rate `0.10`, depth `4`, `100` boosting rounds |
+
+Each tree and boosting script saves its tuning results in `output/tables/`, updates its row in `output/tables/model_results.csv`, and saves the fitted model locally in `output/models/`.
+
 #### Extended feature set (#39)
 
-The rows above use only the four baseline predictors. `R/11_extended_baselines.R` adds the features built in `R/04_features.R`:
+The first six models in the results table use the four baseline predictors. The four tree and boosting models use the 15 extended predictors without lags.
 
 | Model | Features | Grouped CV RMSE | Test RMSE | MAE | R² | Test RMSE vs. 4-predictor |
 |---|---:|---:|---:|---:|---:|---:|
@@ -174,14 +200,14 @@ The rows above use only the four baseline predictors. `R/11_extended_baselines.R
 
 "Extended" = the 4 predictors + region and income dummies + `year` + `log_gdp_x_sec_enroll`. The lag model has one fewer test row (580), since a country's first year has no lag.
 
-OLS extended has the lowest test RMSE of all models so far, and it is the first to meet the proposal's R² ≥ 0.90 target. Adding one feature group at a time (`extended_feature_ablation.csv`) shows where the gain comes from:
+Adding the extended features reduced OLS test RMSE from 2.713 to 2.218 years and raised test R² to 0.901, meeting the proposal’s 0.90 target. Adding one feature group at a time (`extended_feature_ablation.csv`) shows where the gain comes from:
 
 - **GDP × education interaction**: the largest single improvement, on both grouped CV (3.04 → 2.91) and test (2.71 → 2.48). Lasso keeps the interaction and drops `sec_enroll` itself.
 - **`year`**: helps the test set but not grouped CV. CV holds out countries from the same years, so a time trend has nothing to add there. On the test set it corrects drift: the 4-predictor model under-predicts 2015–2019 by 0.77 years on average, and the extended model by 0.20.
 - **Region and income group**: small gains on their own. Lasso keeps Sub-Saharan Africa (about −3.2 years relative to East Asia & Pacific, at the same GDP, enrollment and child mortality), Middle East & North Africa, and lower-middle income, and drops the other dummies. Income group is the current WDI classification, fixed per country, and North America is Canada only.
 - **1-year lags**: no meaningful gain (2.218 → 2.211), and Lasso drops two of the four. Lagged values are nearly identical to the current ones.
 
-Recommended feature set for the tree and boosting models (#19–#22): the extended set without lags. Tree models cannot extrapolate `year` past 2014, so for them `year` won't capture the trend that helps OLS on the test set.
+The four tree and boosting models (#19–22) use the 15 extended predictors without lags. Their splits on `year` can capture differences within the training period, but they cannot extend a linear time trend beyond 2014. The results describe predictive associations.
 
 These results describe predictive associations and should not be interpreted as causal relationships.
 
@@ -238,7 +264,9 @@ Rise in test RMSE (years) when the indicator is shuffled; mean of 30 shuffles (S
 - **Year looks unimportant here, but that's partly how the method works.** Shuffling only swaps values within 2015–2019, while year's contribution is shifting the whole test period above the training years. The ablation in `extended_feature_ablation.csv` shows that: adding year cuts the average under-prediction from +0.77 to +0.36 years.
 - The curved models lean much harder on under-5 mortality (6–7 years) than the linear ones (about 4), because they use its curved relationship with life expectancy instead of splitting the credit with GDP.
 
-Caveat: GDP, enrollment and child mortality are strongly correlated, so shuffling one creates combinations that never occur, and a model can partly lean on the others. Read this as how much each model relies on each indicator, not as causal effects. SHAP values for the best tree model wait for the tree models (#19–#22).
+Caveat: GDP, enrollment and child mortality are strongly correlated, so shuffling one creates combinations that never occur, and a model can partly lean on the others. Read this as how much each model relies on each indicator, not as causal effects.
+
+Random forest had the lowest test RMSE among the four tree and boosting models. Its SHAP analysis is tracked in issue #26.
 
 ### Country case studies (#28)
 
@@ -273,29 +301,33 @@ Regression results are saved in `output/tables/`:
 
 | File | Description |
 |---|---|
-| `model_results.csv` | Test RMSE, MAE, and R² for all regression models |
-| `ols_cv_folds.csv` | OLS cross-validation metrics for each fold |
+| `model_results.csv` | Test RMSE, MAE, and R² for each model and dataset variant |
+| `ols_cv_folds.csv` | OLS validation metrics for each country-grouped fold |
 | `ols_cv_summary.csv` | OLS cross-validation summary |
-| `polynomial_cv_folds.csv` | Polynomial cross-validation results by degree and fold |
-| `polynomial_cv_summary.csv` | Polynomial cross-validation summary by degree |
-| `regularized_cv_summary.csv` | Alpha, lambda, and CV RMSE for regularized models |
-| `lasso_coefficients.csv` | Lasso coefficients for feature-importance discussion |
-| `nn_cv_folds.csv` | Neural network cross-validation metrics by configuration and fold |
-| `residuals_test.csv` | Test-set prediction and residual for every model and country-year |
-| `residuals_by_group.csv` | RMSE, MAE and mean residual by model for all countries, each income group and each region |
-| `residuals_worst_countries.csv` | The 10 countries with the largest RMSE for each model |
-| `feature_importance_permutation.csv` | Permutation importance (mean and SD rise in test RMSE) per model and indicator |
-| `case_study_predictions.csv` | Actual and predicted life expectancy for the case-study countries, 2000–2019 |
-| `case_study_summary.csv` | Mean residual per case-study country and model, fit years vs. test years |
-| `case_study_outlier_check.csv` | Flagged life-expectancy outliers in the main dataset and the models' residuals for them |
-| `nn_cv_summary.csv` | Neural network CV summary by hidden units and weight decay (best first) |
-| `extended_baselines_comparison.csv` | OLS and Lasso with the 4-predictor, extended and extended + lags feature sets: grouped CV and test metrics |
-| `extended_feature_ablation.csv` | OLS grouped CV and test RMSE when adding one feature group at a time, plus mean test residual |
-| `lasso_extended_coefficients.csv` | Lasso coefficients for each feature set, and which terms were kept |
-| `extended_cv_folds.csv` | Per-fold CV metrics for the extended OLS and Lasso models |
-| `wdi_summary.csv` | Summary of wdi data |
+| `polynomial_cv_folds.csv` | Polynomial regression validation results by degree and fold |
+| `polynomial_cv_summary.csv` | Polynomial regression validation summary by degree |
+| `regularized_cv_summary.csv` | Alpha, lambda, and validation RMSE for the regularized models |
+| `lasso_coefficients.csv` | Coefficients from the baseline Lasso model |
+| `nn_cv_folds.csv` | Neural network validation metrics by configuration and fold |
+| `nn_cv_summary.csv` | Neural network validation summary by hidden units and weight decay |
+| `extended_baselines_comparison.csv` | Grouped CV and test metrics for OLS and Lasso with baseline, extended, and lagged feature sets |
+| `extended_feature_ablation.csv` | Change in OLS validation RMSE, test RMSE, and mean test residual as feature groups are added |
+| `lasso_extended_coefficients.csv` | Extended Lasso coefficients and retained predictors for each feature set |
+| `extended_cv_folds.csv` | Validation metrics for each fold of the extended OLS and Lasso models |
+| `decision_tree_cv.csv` | Mean country-grouped validation RMSE for each combination of complexity and maximum depth |
+| `random_forest_cv.csv` | Mean country-grouped validation RMSE for each combination of predictors per split and tree count |
+| `gradient_boosting_cv.csv` | Mean country-grouped validation RMSE for each combination of learning rate, depth, and tree count |
+| `xgboost_cv.csv` | Mean country-grouped validation RMSE for each combination of learning rate, depth, and boosting rounds |
+| `residuals_test.csv` | Prediction and residual for each test country-year and model evaluated in #40 |
+| `residuals_by_group.csv` | RMSE, MAE, and mean residual overall, by income group, and by region for the models evaluated in #40 |
+| `residuals_worst_countries.csv` | Ten countries with the largest country-level RMSE for each model evaluated in #40 |
+| `feature_importance_permutation.csv` | Mean and standard deviation of the increase in test RMSE after shuffling each indicator |
+| `case_study_predictions.csv` | Observed and predicted life expectancy for the case-study countries |
+| `case_study_summary.csv` | Country-level mean residuals by model for the training and test periods |
+| `case_study_outlier_check.csv` | Flagged life-expectancy values cross-checked against model residuals |
+| `wdi_summary.csv` | Summary statistics for the cleaned WDI data |
 
-Trained models are saved locally in `output/models/` as `.rds` files. This directory is excluded from Git tracking because the models can be regenerated by running the scripts.
+Trained models are saved locally in `output/models/`. XGBoost saves `xgboost.ubj`, and the other model scripts save `.rds` files.
 
 The model scripts replace their existing entries in `model_results.csv` when rerun, preventing duplicate model results.
 

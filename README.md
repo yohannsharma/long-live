@@ -45,6 +45,7 @@ Run the scripts in order from the project root:
 | `R/16_random_forest.R` | Tunes the number of predictors considered per split and the number of trees using country-grouped CV. | `output/tables/random_forest_cv.csv`, `output/models/random_forest.rds` |
 | `R/17_gradient_boosting.R` | Tunes learning rate, tree depth, and number of trees using country-grouped CV. | `output/tables/gradient_boosting_cv.csv`, `output/models/gradient_boosting.rds` |
 | `R/18_xgboost.R` | Tunes learning rate, tree depth, and boosting rounds using country-grouped CV. | `output/tables/xgboost_cv.csv`, `output/models/xgboost.ubj` |
+| `R/19_time_windows.R` | Refits OLS extended, random forest and XGBoost inside each of the four time windows (2000–04, 2005–09, 2010–14, 2015–19), with country-grouped CV error, permutation importance and standardized OLS coefficients per window. Run after R/16 and R/18 (it reuses their selected settings). | `output/tables/time_windows_*.csv`, `output/figures/time_windows_*.png` |
 
 What the EDA figures show is written up in [EDA-Findings.md](EDA-Findings.md). Each `R/03_eda_*.R` script has a hand-test checklist in `tests/manual/`. The figures and tables they produce are committed in `output/figures/` and `output/tables/`; re-run the scripts to regenerate them after the data changes.
 
@@ -147,6 +148,7 @@ Rscript R/15_decision_tree.R
 Rscript R/16_random_forest.R
 Rscript R/17_gradient_boosting.R
 Rscript R/18_xgboost.R
+Rscript R/19_time_windows.R
 ```
 
 The shared evaluation helper (`R/06_evaluate.R`) is loaded automatically by each model script.
@@ -295,6 +297,49 @@ All six misses are persistent: the in-sample residuals for 2000–2014 have the 
 
 **Outlier cross-check** (`case_study_outlier_check.csv`): only 3 of the 21 flagged life-expectancy values are in the main dataset, all in the training years (Myanmar 2008–09 after Cyclone Nargis, and Syria 2012). None of the case-study countries has a flagged value, and none of the flagged rows is among the large misses (Syria 2012 is the largest, at the 73rd–92nd percentile of absolute residuals). The other 18 flagged values, including Haiti 2010, are from countries outside the main dataset. So the big misses come from persistent country characteristics, not from shocks or bad data.
 
+### Results across time windows (#27)
+
+`R/19_time_windows.R` splits 2000–2019 into the proposal's four windows and refits three models from scratch inside each one: OLS extended (best linear model), random forest (best overall) and XGBoost (runner-up), with the forest and XGBoost settings chosen in R/16 and R/18. Each window is scored with the same 5 country-grouped CV folds, so a model is always scored on countries it never saw. This describes how the relationships shift over time; it doesn't change the main train/test comparison above.
+
+![CV RMSE by time window](output/figures/time_windows_rmse.png)
+
+| Window | Rows (countries) | OLS extended | Random forest | XGBoost | SD of life expectancy |
+|---|---:|---:|---:|---:|---:|
+| 2000–04 | 575 (127) | 3.10 | 2.59 | **2.48** | 9.0 |
+| 2005–09 | 626 (126) | 3.09 | 2.46 | **2.38** | 8.5 |
+| 2010–14 | 627 (127) | 2.88 | 2.85 | **2.71** | 7.9 |
+| 2015–19 | 581 (125) | **2.41** | 2.79 | 2.67 | 7.0 |
+
+CV RMSE in years. The 2000–04 window is the thinnest (2000 has only 83 rows, because fewer countries have complete data for that year).
+
+![Permutation importance by time window](output/figures/time_windows_importance.png)
+
+| Indicator | OLS extended 2000–04 → 2015–19 | Random forest 2000–04 → 2015–19 | XGBoost 2000–04 → 2015–19 |
+|---|---:|---:|---:|
+| Under-5 mortality | 6.61 → 4.59 | 10.12 → 5.49 | 9.30 → 5.34 |
+| GDP per capita | 1.22 → 2.38 | 0.92 → 1.31 | 0.94 → 1.37 |
+| Secondary enrollment | 0.40 → 0.63 | 0.14 → −0.07 | 0.13 → −0.03 |
+| Region | 0.91 → 0.42 | 0.05 → 0.12 | 0.21 → 0.26 |
+
+Rise in CV RMSE (years) when the indicator is shuffled in the held-out fold; mean of 10 shuffles. All windows are in `time_windows_importance.csv`. Population, year and income group stay below 0.7 in every window.
+
+| Standardized OLS coefficient (4 base indicators) | 2000–04 | 2005–09 | 2010–14 | 2015–19 |
+|---|---:|---:|---:|---:|
+| Under-5 mortality | −0.76 | −0.78 | −0.69 | −0.64 |
+| log GDP per capita | 0.26 | 0.32 | 0.41 | 0.47 |
+| Secondary enrollment | −0.02 | −0.12 | −0.09 | −0.09 |
+| log population | 0.08 | 0.09 | 0.11 | 0.11 |
+
+Change in life expectancy (in SDs) per 1 SD change in the indicator, both scaled within the window.
+
+- **Under-5 mortality is the top indicator in every window, but it matters less over time.** Its importance roughly halves in the tree models (about 10 → 5.5 years) and falls by a third for OLS. As child mortality fell worldwide, the countries became more alike on it, so it separates them less.
+- **GDP per capita takes up the slack.** Its standardized OLS coefficient nearly doubles (0.26 → 0.47), and its importance rises for all three models. By 2015–19, income explains more of the remaining gaps that child survival no longer does.
+- **The tree models' advantage disappears in the later windows.** In 2000–09 random forest and XGBoost beat OLS by 0.5–0.7 years, mostly from the curved child-mortality relationship. By 2015–19 OLS is best (2.41 vs. 2.67–2.79). The spread of life expectancy also narrows (SD 9.0 → 7.0 years), so there is less curvature for the trees to exploit. On a few hundred rows the forest's flexibility costs more than it gains.
+- **Secondary enrollment stays minor** and adds nothing to the trees after 2005 (importance at or below zero). Its small negative OLS coefficient is because it overlaps with GDP and child mortality; it isn't evidence that schooling lowers life expectancy.
+- **Year adds nothing within a window** (5 years is too short for the trend to matter).
+
+Caveats: each window has 575–627 rows, so differences of a few tenths of a year between windows are within noise. The 2015–19 window is the test period; it is used here only to describe how the relationships shift, not to choose models. These are predictive associations, not causal effects.
+
 ### Output Files
 
 Regression results are saved in `output/tables/`:
@@ -325,6 +370,9 @@ Regression results are saved in `output/tables/`:
 | `case_study_predictions.csv` | Observed and predicted life expectancy for the case-study countries |
 | `case_study_summary.csv` | Country-level mean residuals by model for the training and test periods |
 | `case_study_outlier_check.csv` | Flagged life-expectancy values cross-checked against model residuals |
+| `time_windows_metrics.csv` | Rows, countries, and out-of-fold RMSE, MAE and R² for each model in each time window |
+| `time_windows_importance.csv` | Mean and standard deviation of the rise in CV RMSE after shuffling each indicator, by window and model |
+| `time_windows_coefficients.csv` | Standardized OLS coefficients and standard errors for the four base indicators in each window |
 | `wdi_summary.csv` | Summary statistics for the cleaned WDI data |
 
 Trained models are saved locally in `output/models/`. XGBoost saves `xgboost.ubj`, and the other model scripts save `.rds` files.

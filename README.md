@@ -11,7 +11,7 @@ CPTS 475 final project — Team Long Live Humanity.
 Open `Long-Live-Humanity.Rproj` in RStudio (this sets the working directory to the project root), then install packages once:
 
 ```r
-install.packages(c("WDI", "dplyr", "tidyr", "zoo", "readr", "ggplot2", "scales", "patchwork", "glmnet", "rpart", "ranger", "gbm", "xgboost"))
+install.packages(c("WDI", "dplyr", "tidyr", "zoo", "readr", "ggplot2", "scales", "patchwork", "glmnet", "rpart", "ranger", "gbm", "xgboost", "treeshap"))
 ```
 
 The EDA scripts need ggplot2 ≥ 3.4.0 and scales ≥ 1.2.0 (check with `packageVersion("ggplot2")` and `packageVersion("scales")`).
@@ -39,7 +39,7 @@ Run the scripts in order from the project root:
 | `R/10_neural_network.R` | Single-hidden-layer neural network (`nnet`, ships with R) on the four standardized predictors. Tunes hidden units and weight decay with country-grouped CV, averaging 5 random starts per configuration. Takes several minutes. | `output/tables/nn_cv_folds.csv`, `output/tables/nn_cv_summary.csv`, `output/models/neural_network_model.rds` |
 | `R/11_extended_baselines.R` | Refits OLS and Lasso with the engineered features (#39): region and income dummies, `year`, the GDP × education interaction, and optionally the 1-year lags. Uses the same country-grouped folds, compares with the 4-predictor baselines, and adds one feature group at a time to show which group drives the change. | `output/tables/extended_baselines_comparison.csv`, `extended_feature_ablation.csv`, `lasso_extended_coefficients.csv`, `extended_cv_folds.csv` |
 | `R/12_residuals.R` | Reloads the fitted models from `output/models/` (run R/07–R/11 first), predicts the test set, checks each RMSE against `model_results.csv`, and breaks errors down by income group, region and country. | `output/tables/residuals_test.csv`, `output/tables/residuals_by_group.csv`, `output/tables/residuals_worst_countries.csv`, `output/figures/residuals_rmse_by_group.png`, `output/figures/residuals_vs_predictors.png` |
-| `R/13_feature_importance.R` | Permutation importance for the four best models: shuffles each indicator (GDP, enrollment, under-5 mortality, population, year, region, income group) across the test set 30 times and records the rise in test RMSE. Uses `R/model_predictions.R`, a shared loader for the saved models. | `output/tables/feature_importance_permutation.csv`, `output/figures/feature_importance_permutation.png` |
+| `R/13_feature_importance.R` | Permutation importance for the four best regression and neural-net models (the tree models came later; see R/21 and R/22): shuffles each indicator (GDP, enrollment, under-5 mortality, population, year, region, income group) across the test set 30 times and records the rise in test RMSE. Uses `R/model_predictions.R`, a shared loader for the saved models. | `output/tables/feature_importance_permutation.csv`, `output/figures/feature_importance_permutation.png` |
 | `R/14_case_studies.R` | Case studies: the US (from `md$usa`) and the countries with the largest errors, with actual vs. predicted life expectancy for 2000–2019, plus a cross-check against the flagged outliers. | `output/tables/case_study_*.csv`, `output/figures/case_studies.png` |
 | `R/15_decision_tree.R` | Tunes tree complexity and maximum depth using country-grouped CV. | `output/tables/decision_tree_cv.csv`, `output/models/decision_tree.rds` |
 | `R/16_random_forest.R` | Tunes the number of predictors considered per split and the number of trees using country-grouped CV. | `output/tables/random_forest_cv.csv`, `output/models/random_forest.rds` |
@@ -48,6 +48,7 @@ Run the scripts in order from the project root:
 | `R/19_time_windows.R` | Refits OLS extended, random forest and XGBoost inside each of the four time windows (2000–04, 2005–09, 2010–14, 2015–19), with country-grouped CV error, permutation importance and standardized OLS coefficients per window. Run after R/16 and R/18 (it reuses their selected settings). | `output/tables/time_windows_*.csv`, `output/figures/time_windows_*.png` |
 | `R/20_tuning_summary.R` | Checks that every model is tuned on the same country-grouped folds, records each model's chosen settings with CV RMSE on one basis, tries one step past each grid edge, and checks the tree models' test results for leakage by scoring unseen countries. Run after R/07–R/11 and R/15–R/18. | `output/tables/tuning_*.csv` |
 | `R/21_robustness.R` | Refits OLS extended, random forest and XGBoost on the prim, noedu and gap7 datasets (plus the main countries without education), with test and CV metrics, permutation importance ranks, and the US residual. Adds the variant rows to `model_results.csv`. | `output/tables/robustness_*.csv`, `output/figures/robustness_rmse.png` |
+| `R/22_shap.R` | SHAP values (exact TreeSHAP) for random forest and XGBoost on the 2015–2019 test rows, summarised as mean \|SHAP\| per indicator with the same indicator grouping as R/13, plus a dependence plot for under-5 mortality. Checks that the loaded models reproduce `model_results.csv` and that the SHAP values add up to each prediction. Run after R/16 and R/18. | `output/tables/shap_*.csv`, `output/figures/shap_*.png` |
 
 What the EDA figures show is written up in [EDA-Findings.md](EDA-Findings.md). Each `R/03_eda_*.R` script has a hand-test checklist in `tests/manual/`. The figures and tables they produce are committed in `output/figures/` and `output/tables/`; re-run the scripts to regenerate them after the data changes.
 
@@ -153,6 +154,7 @@ Rscript R/18_xgboost.R
 Rscript R/19_time_windows.R
 Rscript R/20_tuning_summary.R
 Rscript R/21_robustness.R
+Rscript R/22_shap.R
 ```
 
 The shared evaluation helper (`R/06_evaluate.R`) is loaded automatically by each model script.
@@ -272,11 +274,35 @@ Rise in test RMSE (years) when the indicator is shuffled; mean of 30 shuffles (S
 
 Caveat: GDP, enrollment and child mortality are strongly correlated, so shuffling one creates combinations that never occur, and a model can partly lean on the others. Read this as how much each model relies on each indicator, not as causal effects.
 
-Random forest had the lowest test RMSE among the four tree and boosting models. Its SHAP analysis is tracked in issue #26.
+#### SHAP for the tree models (#26)
+
+`R/22_shap.R` computes **SHAP values** for random forest (best test RMSE) and XGBoost (best CV RMSE). For each test country-year, SHAP splits the prediction into how many years each indicator pushed it above or below the model's average prediction; the pieces add up exactly to the prediction. Mean |SHAP| over the 581 test rows is an importance in years from a different method than shuffling. Exact TreeSHAP: `treeshap` for the forest, XGBoost's built-in `predcontrib`.
+
+![SHAP importance](output/figures/shap_importance.png)
+
+| Indicator | Random forest | XGBoost |
+|---|---:|---:|
+| Under-5 mortality | 5.46 | 5.16 |
+| GDP per capita | 1.48 | 1.34 |
+| Population | 0.48 | 0.60 |
+| Year | 0.44 | 0.47 |
+| Region | 0.37 | 0.55 |
+| Secondary enrollment | 0.09 | 0.12 |
+| GDP × education | 0.05 | 0.06 |
+| Income group | 0.02 | 0.09 |
+
+Mean |SHAP| on the test rows, in years (`shap_importance.csv`). Region and income dummies are summed within each row first; the GDP × education interaction is its own feature in these models.
+
+- **SHAP confirms the permutation ranking: under-5 mortality first, GDP per capita second**, for both tree models. Together with R/13 and R/21 that makes two methods and six models agreeing on the top two, which meets the proposal's criterion.
+- **For the trees, population and region come next** (permutation importance in `robustness_importance.csv` ranks them 3rd and 4th as well). Secondary enrollment, the interaction and income group each move predictions by about 0.1 year or less.
+- **Year is the one place the methods disagree, and SHAP explains why.** Shuffling year within 2015–2019 changes nothing for a tree (every test year sits past the last split, so permutation importance is exactly 0), but SHAP shows year lifting test predictions by about 0.45 years relative to the training average. The trees learned "later = longer" up to 2014 and carry that level forward. Their mean test residual is small (+0.20 forest, +0.17 XGBoost, vs. +0.20 for OLS extended), so the inability to extend the trend costs them little over five years.
+- `shap_dependence_u5_mort.png` shows the shape the forest learned: very low child mortality (2–5 per 1,000) adds about 8 years, the push turns negative above about 30, and it reaches −15 years at the highest values in the test set.
+
+Per-row SHAP values for the forest (by indicator) are in `shap_values_random_forest.csv`.
 
 ### Country case studies (#28)
 
-`R/14_case_studies.R` follows the polynomial (best 4-predictor model) and OLS extended (best overall) through the countries #40 found hardest to predict, plus the United States, which isn't in the main dataset but has 8 fully reported years (2005, 2013–2019).
+`R/14_case_studies.R` follows the polynomial (best 4-predictor model) and OLS extended (best linear model) through the countries #40 found hardest to predict, plus the United States, which isn't in the main dataset but has 8 fully reported years (2005, 2013–2019).
 
 ![Case studies](output/figures/case_studies.png)
 
@@ -450,6 +476,8 @@ Regression results are saved in `output/tables/`:
 | `robustness_metrics.csv` | Test and CV metrics for OLS extended, random forest and XGBoost on each dataset |
 | `robustness_importance.csv` | Permutation importance and rank of each indicator, by dataset and model |
 | `robustness_usa.csv` | US actual vs. predicted life expectancy, 2015–2019, in the datasets that include it |
+| `shap_importance.csv` | Mean absolute SHAP value and rank of each indicator on the test rows, for random forest and XGBoost |
+| `shap_values_random_forest.csv` | Random forest prediction and per-indicator SHAP values for each test country-year |
 | `wdi_summary.csv` | Summary statistics for the cleaned WDI data |
 
 Trained models are saved locally in `output/models/`. XGBoost saves `xgboost.ubj`, and the other model scripts save `.rds` files.

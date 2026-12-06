@@ -6,7 +6,7 @@
 # 8 fully reported years (md$usa: 2005, 2013-2019).
 #
 # Two models are followed throughout: the polynomial (best 4-predictor model)
-# and OLS extended (best overall; adds year, region, income group and the
+# and OLS extended (best linear model; adds year, region, income group and the
 # GDP x education interaction). For 2000-2014 the lines are in-sample fits;
 # 2015-2019 are true out-of-sample predictions.
 #
@@ -192,7 +192,7 @@ fig <- ggplot(line_data, aes(x = year, y = value, colour = series)) +
   scale_x_continuous(breaks = c(2000, 2005, 2010, 2015, 2019)) +
   facet_wrap(~ panel, ncol = 3, scales = "free_y") +
   labs(
-    title = "Case studies: actual life expectancy against the two best models",
+    title = "Case studies: actual life expectancy against the polynomial and OLS extended",
     subtitle = paste0(
       "Shaded = 2015-2019 test years (true predictions); earlier years are ",
       "in-sample fits. The US is not in the training data: only its 8 fully ",

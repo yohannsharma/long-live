@@ -20,8 +20,7 @@
 # shuffled the model can partly lean on the others. Read the ranking as "how
 # much this model relies on the indicator", not as a causal effect.
 #
-# SHAP values for the best tree model (#26's other item) wait for the tree
-# models (#19-#22).
+# SHAP values for the tree models (#26's other item) are in R/22_shap.R.
 
 source("R/model_predictions.R")
 library(ggplot2)
@@ -35,7 +34,8 @@ spec <- readRDS("data/processed/feature_spec.rds")
 test <- model_data$test
 test_scaled <- model_data$test_scaled
 
-# The four most accurate models fitted so far (test RMSE 2.22-2.36)
+# The four most accurate models fitted before the tree models (test RMSE
+# 2.22-2.36). Tree-model importance: R/21 (permutation) and R/22 (SHAP).
 model_ids <- c("OLS_extended", "Polynomial", "Lasso_extended", "Neural_Network")
 
 # Parameters to rebuild the standardized interaction (R/05_split_scale.R)

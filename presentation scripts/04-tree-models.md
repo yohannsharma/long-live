@@ -1,49 +1,61 @@
-# 4. Tree models: Josh (slides 9–10, about 1.5 min)
-
-> **This section waits on #19–#22** (decision tree, random forest, gradient boosting, XGBoost). Nothing in it is a result yet. Fill in the brackets from the tree scripts' output, or use the fallback at the bottom if they aren't done by recording day.
+# 4. Tree models: Josh (slides 9–10, about 2.5 min)
 
 ---
 
 ## Slide 9: Tree models
 
-**Slide:** Table, the same format as slide 6:
+**Slide:** Table (test set 2015–2019; CV = held-out countries, 2000–2014):
 
 | Model | Test RMSE (years) | R² | CV RMSE |
 |---|---:|---:|---:|
-| Decision tree | `[FILL IN]` | `[FILL IN]` | `[FILL IN]` |
-| Random forest | `[FILL IN]` | `[FILL IN]` | `[FILL IN]` |
-| Gradient boosting | `[FILL IN]` | `[FILL IN]` | `[FILL IN]` |
-| XGBoost | `[FILL IN]` | `[FILL IN]` | `[FILL IN]` |
+| Decision tree | 2.51 | 0.87 | 3.14 |
+| **Random forest** | **1.46** | **0.96** | 2.60 |
+| Gradient boosting | 1.76 | 0.94 | 2.62 |
+| XGBoost | 1.52 | 0.95 | **2.46** |
 
-**Say** *(edit the bracketed parts)*:
+For comparison: polynomial 2.34, OLS extended 2.22.
 
-> Next, tree-based models. A decision tree predicts by asking a series of yes-or-no questions, like "is child mortality below 20?". A random forest averages hundreds of trees. Gradient boosting and XGBoost build trees one after another, with each new tree fixing the last one's mistakes.
+**Say:**
+
+> Next, tree-based models. A decision tree predicts by asking a series of yes-or-no questions, like "is child mortality below 20?". A random forest averages hundreds of trees, each built a little differently. Gradient boosting and XGBoost build trees one after another, and each new tree fixes the mistakes of the ones before it.
 >
-> Trees handle curves and interactions automatically, so we expected them to do well. `[FILL IN: best tree model]` got a test error of `[FILL IN]` years, `[better than / about the same as / worse than]` the polynomial's 2.34.
+> Trees handle curves and interactions on their own, and we gave them all 15 extended features. A single tree was only middling, at 2.5 years. But the ensembles were a big jump. Random forest is off by just 1.46 years on the future test years and explains 96 percent of the variation. XGBoost is right behind at 1.52, and it has the best cross-validation score of any model, at 2.46.
 
 **Notes:**
-- Recommended features for the trees (README, #39): the extended set without lags. That's the 4 predictors + region and income dummies + year + the GDP × education interaction.
-- Tuning to mention, once known (#24): tree depth, `mtry` (features tried at each split), number of trees, learning rate.
-- `[FILL IN: tuned settings for each model]`
+- Code: `R/15_decision_tree.R`, `R/16_random_forest.R`, `R/17_gradient_boosting.R`, `R/18_xgboost.R` (#19–#22). Packages: rpart, ranger, gbm, xgboost.
+- Features: the 15 extended predictors without lags (4 base + year + GDP × education + region and income dummies).
+- Chosen settings (grouped CV):
+  - Decision tree: cp 0.001, depth 8.
+  - Random forest: mtry 15 (every predictor considered at each split), 500 trees.
+  - Gradient boosting: learning rate 0.03, depth 3, 500 trees.
+  - XGBoost: eta 0.1, depth 4, 100 rounds.
+- Exact values (`model_results.csv`): tree 2.506 / 0.873; forest 1.459 / 0.957; boosting 1.760 / 0.938; XGBoost 1.524 / 0.953.
+- **Grid edges (#24, `tuning_edge_check.csv`):** one step past the grid, the decision tree would improve 3.14 → 3.02 and gradient boosting 2.62 → 2.51. The forest, XGBoost and the neural net were already at their best. None of this changes the ranking.
+- **Single tree vs. forest:** one deep tree overfits its training data; averaging 500 different trees cancels most of that out.
 
 ---
 
-## Slide 10 *(optional)*: Can trees predict the future?
+## Slide 10: Is 1.46 too good to be true?
 
-**Slide:** `[FILL IN when #19–#22 land]`: the mean residual of the best tree model in the test years, or a predicted-vs-actual plot.
+**Slide:** Table (`output/tables/tuning_unseen_country_test.csv`):
 
-**Say** *(only if the results back it up)*:
+| Model | CV RMSE | Test RMSE, countries it has seen | Test RMSE, new countries |
+|---|---:|---:|---:|
+| OLS extended | 2.97 | 2.22 | 2.65 |
+| Random forest | 2.60 | **1.46** | 2.51 |
+| XGBoost | 2.46 | 1.52 | **2.44** |
 
-> One thing we watched for: trees can't predict outside the range they were trained on. Life expectancy kept rising after 2014, so a tree can't follow that trend into the test years the way a linear model with a year term can. `[FILL IN: did the trees under-predict 2015–2019? by how much on average?]`
+**Say:**
+
+> When a score looks that good, you should ask whether something's leaking. So we checked.
+>
+> No leak: the training and test years don't overlap, and life expectancy is never used as an input. What's going on is the test set itself. It's later years of the *same* countries the model trained on, and a flexible forest basically learns each country's own level from its earlier years.
+>
+> So we rescored 2015 through 2019 with each country left out of training. Now random forest's error goes up to 2.5 years, right where its cross-validation was. The trees are still the best on brand-new countries, but by about 0.15 to 0.2 years over linear regression, not 0.7.
+>
+> The takeaway: for forecasting countries we already have data on, the forest is great. For a country it's never seen, every model is off by about two and a half years.
 
 **Notes:**
-- This is a **hypothesis from the EDA**, not a result yet. The test years average 74.1 years vs. 70.9 in training. If the best tree's mean test residual is clearly positive (it predicts too low), that supports it. If not, drop this slide.
-- For comparison: the 4-predictor OLS under-predicts the test years by +0.77 on average, and OLS extended (with year) by +0.20.
-
----
-
-### Fallback if the tree models aren't done
-
-Skip slides 9 and 10 and say this at the start of section 6 instead:
-
-> We also planned decision trees, random forests and boosting, but they weren't finished in time for this recording, so the comparison you'll see covers the regression models and the neural network.
+- Leak check is in `R/20_tuning_summary.R` (#24, Yohann). "New countries" = each country's 2015–2019 rows predicted by a model trained without that country, using the same 5 folds as CV.
+- Gap between CV and test: forest +78%, XGBoost +62%, gradient boosting +49%, vs. +34% for OLS extended. That's the "CV within 20% of test" goal we miss (slide 20).
+- Year importance is exactly 0 for the random forest and XGBoost on the test set: a tree treats every year after 2014 as 2014, so shuffling 2015–2019 changes nothing. Trees can't extend a time trend; they get by on knowing each country's level instead.

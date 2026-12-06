@@ -14,7 +14,7 @@
 >
 > The extended features fix something else: bias. Every four-predictor model guesses the Middle East and North Africa about 2.5 years too low, every time. That's not random noise; something about the region is missing. Adding region and year shrinks that to under a year, and the error there drops from about 3 years to 2.
 >
-> That answers the second piece of peer feedback, about where each model works best. Curves fix the shape. Region and year fix the bias. Since they fix different problems, a model that does both should win. That's exactly what the tree models are: curved, with region and year. And they did win.
+> That answers the second piece of peer feedback, about where each model works best. Curves fix the shape. Region and year fix the bias. Since they fix different problems, a model that does both should do best. The tree models are exactly that, curved and with region and year, and they do have the lowest errors. Though as Josh showed, on brand-new countries their lead is small.
 
 **Notes:**
 - **Residual** = actual − predicted. Positive = the model guessed too low. The **mean residual** of a group shows which way the model leans there; **RMSE** shows how big the misses are.
@@ -43,7 +43,7 @@
 
 ## Slide 17: Which indicators matter
 
-**Slide:** `output/figures/feature_importance_permutation.png`.
+**Slide:** `output/figures/feature_importance_permutation.png`, plus a small text callout for the trees (the figure doesn't include them): "Random forest / XGBoost: under-5 mortality 7.1 / 6.7, GDP 2.2 / 2.1, population 0.8 / 0.7, region 0.4 / 0.5".
 
 **Say:**
 
@@ -88,7 +88,7 @@
 >
 > Same answer. Under-5 mortality moves a typical prediction by over 5 years, GDP by about 1.4, and everything else by under a year. Two different methods, same top two.
 >
-> And SHAP catches something shuffling couldn't: year. Shuffling year inside 2015 to 2019 does nothing, but SHAP shows year lifting every test prediction by almost half a year, because the trees learned that later years mean longer lives.
+> And SHAP catches something shuffling couldn't: year. Shuffling year inside 2015 to 2019 does nothing, but SHAP shows year lifting almost every test prediction by about half a year, because the trees learned that later years mean longer lives.
 
 **Notes:**
 - Code: `R/22_shap.R` (#26). Exact TreeSHAP on the 581 test rows: the `treeshap` package for the forest, XGBoost's built-in `predcontrib` for XGBoost. Check built into the script: average prediction + SHAP values = each prediction, exactly.
@@ -107,6 +107,7 @@
   | Income group | 0.02 | 0.09 |
 
 - The top 4 by permutation importance for the trees (mortality, GDP, population, region) are also the top 4 by SHAP, apart from year. Year is the one disagreement, and it's explained above: permutation measures what changes **within** the test years, SHAP measures the push **relative to the training average**.
+- Year's SHAP value is positive in 97% of test rows (mean +0.44), so it really is a lift, not just movement.
 - **Dependence plot** (optional): each dot is one test country-year. Low child mortality (2–5 per 1,000) adds about 8 years, and above about 30 the push turns negative, reaching −15 at the highest values. It's the curve from the very first scatterplot, learned by the forest.
 - Region dummies are summed within each row before taking the absolute value, so "region" is one concept, like in permutation importance.
 

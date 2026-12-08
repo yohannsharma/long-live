@@ -69,4 +69,4 @@ Metrics: RMSE (years), MAE (years), R².
 **Notes:**
 - **Regularization** = a penalty on big coefficients. Ridge shrinks them all; lasso can shrink some to exactly zero (dropping the feature); elastic net mixes the two.
 - The penalty strength (lambda) was picked by grouped CV (`regularized_cv_summary.csv`).
-- Heads up: don't compare the regularized CV numbers (~3.16) with the OLS/polynomial CV numbers (~3.04/2.75). They were computed slightly differently. Compare test RMSE instead.
+- CV RMSE for ridge / lasso / elastic net is 3.04 / 3.03 / 3.03, basically the same as OLS (3.04). `R/09` prints a pooled version (~3.16); `tuning_summary.csv` (#24) recomputes them the same way as every other model.

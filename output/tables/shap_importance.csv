@@ -1,0 +1,17 @@
+"model","indicator","mean_abs_shap","rank"
+"Random forest","Under-5 mortality",5.45844687435187,1
+"Random forest","GDP per capita",1.47648656847451,2
+"Random forest","Population",0.479474539805768,3
+"Random forest","Year",0.439737101474229,4
+"Random forest","Region",0.372464615569945,5
+"Random forest","Secondary enrollment",0.0850014795690304,6
+"Random forest","GDP x education",0.050595120593206,7
+"Random forest","Income group",0.0248933544368733,8
+"XGBoost","Under-5 mortality",5.15827802814248,1
+"XGBoost","GDP per capita",1.34239329004872,2
+"XGBoost","Population",0.602293074393898,3
+"XGBoost","Region",0.549761064284483,4
+"XGBoost","Year",0.46680364705199,5
+"XGBoost","Secondary enrollment",0.123482504311152,6
+"XGBoost","Income group",0.0854625398320538,7
+"XGBoost","GDP x education",0.0643288376368422,8

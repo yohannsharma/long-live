@@ -11,7 +11,7 @@
 | Polynomial | 2.34 | 2.75 |
 | Neural network (2 hidden units) | 2.36 | **2.69** |
 
-Caption: "Bigger networks did worse."
+Caption: "Bigger networks did worse." (The tree models in the next section, which use 15 features, beat it.)
 
 **Say:**
 
@@ -19,7 +19,7 @@ Caption: "Bigger networks did worse."
 >
 > We tried networks from 1 to 8 hidden units, with different amounts of penalty to keep them smooth. The winner was tiny: just 2 hidden units with the strongest penalty. Bigger networks memorized the training countries and did worse on new ones.
 >
-> On the test years it tied the polynomial, 2.36 years against 2.34. On cross-validation, which tests unseen countries, it was the best model we have, at 2.69.
+> On the test years it tied the polynomial, 2.36 years against 2.34. On cross-validation, which tests unseen countries, it was the best of the four-predictor models, at 2.69.
 >
 > The takeaway: with only four inputs and 1,800 rows, there isn't much left for a neural network to discover that a simple curve hasn't already found.
 

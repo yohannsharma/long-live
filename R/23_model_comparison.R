@@ -11,20 +11,45 @@ main_results <- results %>%
   filter(dataset_variant == "main") %>%
   select(model, RMSE, MAE, R2)
 
-# Rank models by lowest test RMSE
-comparison <- main_results %>%
-  arrange(RMSE) %>%
-  mutate(rank = row_number()) %>%
-  select(rank, model, RMSE, MAE, R2)
+# Use the labels from #40 while retaining the original IDs for joins.
+model_labels <- c(
+  OLS_4_predictors = "OLS", Polynomial = "Polynomial",
+  Ridge = "Ridge", Lasso = "Lasso", Elastic_Net = "Elastic net",
+  Neural_Network = "Neural network", OLS_extended = "OLS extended",
+  OLS_extended_lags = "OLS extended + lags", Lasso_extended = "Lasso extended",
+  Lasso_extended_lags = "Lasso extended + lags", Decision_Tree = "Decision tree",
+  Random_Forest = "Random forest", Gradient_Boosting = "Gradient boosting",
+  XGBoost = "XGBoost"
+)
 
-# Check that each model appears exactly once
-stopifnot(nrow(comparison) == 14, !anyDuplicated(comparison$model))
+# R/20 summarizes the 12 non-lagged models. R/11 reports the two lagged fits.
+tuning <- read.csv("output/tables/tuning_summary.csv") %>%
+  select(model, cv_rmse)
+lagged <- read.csv("output/tables/extended_baselines_comparison.csv") %>%
+  filter(feature_set == "extended_lags", !model %in% tuning$model) %>%
+  select(model, cv_rmse = cv_RMSE)
+
+cv_scores <- bind_rows(tuning, lagged)
+stopifnot(!anyDuplicated(cv_scores$model))
+
+comparison <- main_results %>%
+  left_join(cv_scores, by = "model") %>%
+  arrange(RMSE) %>%
+  mutate(rank = row_number(), model_id = model,
+         model = unname(model_labels[model_id])) %>%
+  select(rank, model_id, model, cv_rmse, RMSE, MAE, R2)
+
+stopifnot(
+  setequal(comparison$model_id, names(model_labels)),
+  !anyDuplicated(comparison$model),
+  all(is.finite(comparison$cv_rmse))
+)
 
 # Save comparison table
 write.csv(comparison, "output/tables/model_comparison.csv", row.names = FALSE)
 
 # Display rounded results
-print(comparison %>% mutate(across(c(RMSE, MAE, R2), ~ round(.x, 4))))
+print(comparison %>% mutate(across(c(cv_rmse, RMSE, MAE, R2), ~ round(.x, 4))))
 
 # --------------------------------------------------
 # Generate model comparison figure
@@ -35,7 +60,6 @@ library(tidyr)
 # Format model names for readability
 plot_data <- comparison %>%
   mutate(
-    model = gsub("_", " ", model),
     model = factor(model, levels = rev(model))
   )
 
@@ -173,7 +197,7 @@ for (model_name in names(predictions)) {
   )
 
   reported_rmse <- comparison$RMSE[
-    comparison$model == model_name
+    comparison$model_id == model_name
   ]
 
   stopifnot(
@@ -190,7 +214,7 @@ tree_residuals <- bind_rows(
   lapply(names(predictions), function(model_name) {
 
     data.frame(
-      model = gsub("_", " ", model_name),
+      model = model_labels[[model_name]],
       iso3c = test$iso3c,
       income = as.character(test$income),
       region = as.character(test$region),
@@ -238,6 +262,9 @@ existing_groups <- read.csv(
 # Combine existing results with the four new models
 all_groups <- bind_rows(existing_groups, tree_groups) %>%
   arrange(group_type, group, RMSE)
+
+# Each residual group must use a label from the comparison table.
+stopifnot(all(all_groups$model %in% comparison$model))
 
 # Save combined residual analysis
 write.csv(

@@ -49,6 +49,7 @@ Run the scripts in order from the project root:
 | `R/20_tuning_summary.R` | Checks that every model is tuned on the same country-grouped folds, records each model's chosen settings with CV RMSE on one basis, tries one step past each grid edge, and checks the tree models' test results for leakage by scoring unseen countries. Run after R/07–R/11 and R/15–R/18. | `output/tables/tuning_*.csv` |
 | `R/21_robustness.R` | Refits OLS extended, random forest and XGBoost on the prim, noedu and gap7 datasets (plus the main countries without education), with test and CV metrics, permutation importance ranks, and the US residual. Adds the variant rows to `model_results.csv`. | `output/tables/robustness_*.csv`, `output/figures/robustness_rmse.png` |
 | `R/22_shap.R` | SHAP values (exact TreeSHAP) for random forest and XGBoost on the 2015–2019 test rows, summarised as mean \|SHAP\| per indicator with the same indicator grouping as R/13, plus a dependence plot for under-5 mortality. Checks that the loaded models reproduce `model_results.csv` and that the SHAP values add up to each prediction. Run after R/16 and R/18. | `output/tables/shap_*.csv`, `output/figures/shap_*.png` |
+| `R/23_model_comparison.R` | Compares all 14 model configurations using test RMSE, MAE, and R². Extends the residual analysis from #40 to include the four tree and boosting models and evaluates performance across income groups and regions. | `output/tables/model_comparison.csv`, `output/tables/model_comparison_residuals.csv`, `output/figures/model_comparison.png` |
 
 What the EDA figures show is written up in [EDA-Findings.md](EDA-Findings.md). Each `R/03_eda_*.R` script has a hand-test checklist in `tests/manual/`. The figures and tables they produce are committed in `output/figures/` and `output/tables/`; re-run the scripts to regenerate them after the data changes.
 
@@ -155,6 +156,7 @@ Rscript R/19_time_windows.R
 Rscript R/20_tuning_summary.R
 Rscript R/21_robustness.R
 Rscript R/22_shap.R
+Rscript R/23_model_comparison.R
 ```
 
 The shared evaluation helper (`R/06_evaluate.R`) is loaded automatically by each model script.
@@ -218,6 +220,76 @@ Adding the extended features reduced OLS test RMSE from 2.713 to 2.218 years and
 The four tree and boosting models (#19–22) use the 15 extended predictors without lags. Their splits on `year` can capture differences within the training period, but they cannot extend a linear time trend beyond 2014. The results describe predictive associations.
 
 These results describe predictive associations and should not be interpreted as causal relationships.
+
+### Model Comparison (#25)
+
+All 14 model configurations were compared using RMSE, MAE, and R² on the 2015–2019 test set. Models were ranked by test RMSE, with lower RMSE and MAE indicating better predictive accuracy and higher R² indicating a greater proportion of explained variation.
+
+The two models using lagged predictors were evaluated on 580 observations, while the remaining models were evaluated on 581 observations.
+
+![Model Performance Comparison](output/figures/model_comparison.png)
+
+#### Test Results
+
+| Rank | Model | RMSE | MAE | R² |
+|---:|---|---:|---:|---:|
+| 1 | Random Forest | 1.4593 | 1.0411 | 0.9571 |
+| 2 | XGBoost | 1.5241 | 1.1319 | 0.9532 |
+| 3 | Gradient Boosting | 1.7598 | 1.4338 | 0.9375 |
+| 4 | OLS Extended + Lags | 2.2114 | 1.7295 | 0.9015 |
+| 5 | OLS Extended | 2.2176 | 1.7384 | 0.9008 |
+| 6 | Lasso Extended + Lags | 2.3279 | 1.8789 | 0.8909 |
+| 7 | Lasso Extended | 2.3368 | 1.8828 | 0.8899 |
+| 8 | Polynomial Regression | 2.3393 | 1.9103 | 0.8896 |
+| 9 | Neural Network | 2.3557 | 1.9393 | 0.8881 |
+| 10 | Decision Tree | 2.5065 | 1.9122 | 0.8733 |
+| 11 | OLS | 2.7128 | 2.1576 | 0.8516 |
+| 12 | Ridge | 2.7153 | 2.1567 | 0.8513 |
+| 13 | Lasso | 2.7271 | 2.1611 | 0.8500 |
+| 14 | Elastic Net | 2.7285 | 2.1624 | 0.8498 |
+
+Random Forest achieved the lowest test RMSE and MAE and the highest R², explaining approximately 95.7% of the variation in test-set life expectancy. XGBoost ranked second, followed by Gradient Boosting.
+
+Random Forest and XGBoost were selected as the primary models for further analysis based on their predictive performance. Extended OLS was retained as a linear baseline for comparison.
+
+#### Model Strengths and Limitations
+
+The residual analysis from issue #40 was extended to include the four tree and boosting models. The two lagged models were excluded from this portion of the analysis to maintain a consistent test set of 581 observations.
+
+| Model Family | Strengths | Limitations |
+|---|---|---|
+| Linear Regression | Extended OLS produced consistent RMSE across income groups (2.195–2.251 years) and achieved the lowest RMSE in South Asia (1.072 years). | Standard OLS struggled with nonlinear relationships and had the largest average underprediction (0.767 years). |
+| Regularized Regression | Elastic Net achieved the lowest RMSE among low-income countries (1.947 years), closely followed by XGBoost (1.948 years) and Lasso (1.949 years). | Regularization provided little overall improvement over standard OLS using the four baseline predictors. |
+| Polynomial Regression | Captured nonlinear relationships and reduced RMSE in Sub-Saharan Africa from 3.60 to 2.68 years compared with standard OLS. | Performed worse than standard OLS among low-income countries (2.564 vs. 1.984 years). |
+| Neural Network | Performed competitively with polynomial regression and achieved an RMSE of 2.161 years among upper-middle-income countries. | Had the highest RMSE among low-income countries (2.916 years), and larger network configurations performed worse during cross-validation. |
+| Decision Tree | Improved upon standard OLS, particularly among high-income countries (1.833 vs. 2.854 years). | Had difficulty predicting life expectancy among lower-middle-income countries (3.240 years) and performed worse overall than the ensemble tree models. |
+| Random Forest | Achieved the best overall test performance and the lowest RMSE among high-income and upper-middle-income countries (0.907 and 1.456 years). | Performance declined among low-income and lower-middle-income countries, and its accuracy was lower when evaluated on previously unseen countries. |
+| Gradient Boosting | Achieved the lowest RMSE among lower-middle-income countries (1.839 years) and in Sub-Saharan Africa (2.114 years). | Produced higher overall test errors than Random Forest and XGBoost. |
+| XGBoost | Achieved the second-lowest overall test RMSE and the smallest overall prediction bias (0.172 years). | Produced higher errors than Random Forest among high-income and upper-middle-income countries. |
+
+#### Regional Performance
+
+The best-performing model varied across geographic regions.
+
+| Region | Countries | Best Model | RMSE |
+|---|---:|---|---:|
+| East Asia & Pacific | 13 | Random Forest | 0.984 |
+| Europe & Central Asia | 42 | XGBoost | 1.147 |
+| Latin America & Caribbean | 26 | Random Forest | 1.300 |
+| Middle East, North Africa, Afghanistan & Pakistan | 15 | Random Forest | 1.033 |
+| North America | 1 | XGBoost | 0.200 |
+| South Asia | 5 | OLS Extended | 1.072 |
+| Sub-Saharan Africa | 23 | Gradient Boosting | 2.114 |
+
+Random Forest achieved the lowest RMSE in three of the seven regions. XGBoost performed best in two regions, while Extended OLS and Gradient Boosting each performed best in one region. Regional comparisons should be interpreted cautiously for groups with limited country representation, particularly North America, which contains only Canada.
+
+#### Prediction Bias
+
+All 12 models included in the residual analysis underestimated life expectancy on average. XGBoost had the smallest mean residual (0.172 years), followed by Gradient Boosting (0.187 years), Extended OLS (0.195 years), and Random Forest (0.201 years).
+
+The ensemble tree models achieved the strongest overall predictive performance. However, the differences across income groups and geographic regions demonstrate that the most accurate model depends on the population being evaluated.
+
+Detailed results are available in `output/tables/model_comparison.csv` and `output/tables/model_comparison_residuals.csv`.
 
 ### Where the models miss (#40)
 
@@ -479,6 +551,8 @@ Regression results are saved in `output/tables/`:
 | `shap_importance.csv` | Mean absolute SHAP value and rank of each indicator on the test rows, for random forest and XGBoost |
 | `shap_values_random_forest.csv` | Random forest prediction and per-indicator SHAP values for each test country-year |
 | `wdi_summary.csv` | Summary statistics for the cleaned WDI data |
+| `model_comparison.csv` | All 14 model configurations ranked by test RMSE, including MAE and R². |
+| `model_comparison_residuals.csv` | Overall, income-group, and regional residual statistics for the 12 models evaluated on the same 581 test observations. |
 
 Trained models are saved locally in `output/models/`. XGBoost saves `xgboost.ubj`, and the other model scripts save `.rds` files.
 
